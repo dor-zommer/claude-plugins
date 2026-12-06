@@ -1,7 +1,7 @@
 {
   "name": "hamakom-visuals",
-  "version": "1.19.0",
-  "description": "נכסי המדיה הוויזואליים של 'המקום הכי חם בגיהנום' — גרפיקות כתבה (hamakom-graphic), קרוסלות אינסטגרם (hamakom-carousel), כרטיסי עדכון חי לסיפור מתגלגל (hamakom-update-card), וקופי וקישורים קצרים להפצה ברשתות (hamakom-distribute). עיצוב מותג אחיד — HaMakom DS 2026: שנהב #faf9f5 / דיו #141413 / טרקוטה #D97757, Publico Headline Hebrew + Graphik HLAR (+HaMakom לתצוגה חתימתית), פסי-חתימה טריקולור. מקור-אמת: design-system/HAMAKOM-DS-2026.md.",
+  "version": "1.20.0",
+  "description": "נכסי המדיה הוויזואליים של 'המקום הכי חם בגיהנום': גרפיקות כתבה (hamakom-graphic), קרוסלות אינסטגרם (hamakom-carousel), כרטיסי עדכון חי לסיפור מתגלגל (hamakom-update-card), וקופי וקישורים קצרים להפצה ברשתות (hamakom-distribute). עיצוב מותג אחיד לפי HaMakom DS 2026, בשני מצבים. מצב קמפיין (ברירת המחדל לגרפיקות, קרוסלות, סטוריז ורילים): רקע #141413, כותרות Graphik HLAR 700 או HaMakom 400 גדול, כפתור מלבני #5E7344 והדגשה #A9B98E, צילום בדואוטון. מצב עריכה: אתר, ניוזלטר ודפי נתונים. לוגו ראשי תלת-לשוני. מקור האמת: design-system/HAMAKOM-DS-2026.md.",
   "author": {
     "name": "Dor Zommer / Ha-Makom",
     "email": "zommerd@gmail.com"
