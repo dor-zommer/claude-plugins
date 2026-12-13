@@ -1,5 +1,5 @@
 ---
-allowed-tools: Read Grep Glob Bash WebSearch WebFetch TaskCreate TaskUpdate mcp__plugin_hamakom-osint_osint-db__new_since mcp__plugin_hamakom-osint_osint-db__query_db mcp__plugin_hamakom-osint_osint-db__search_entity mcp__plugin_hamakom-osint_osint-db__entity_profile mcp__plugin_hamakom-osint_osint-db__describe_table mcp__plugin_hamakom-osint_osint-db__source_status mcp__plugin_hamakom-osint_osint-db__search_text
+allowed-tools: Read Grep Glob Bash WebSearch WebFetch TaskCreate TaskUpdate mcp__plugin_hamakom-osint_osint-db__new_since mcp__plugin_hamakom-osint_osint-db__query_db mcp__plugin_hamakom-osint_osint-db__search_entity mcp__plugin_hamakom-osint_osint-db__entity_profile mcp__plugin_hamakom-osint_osint-db__describe_table mcp__plugin_hamakom-osint_osint-db__source_status mcp__plugin_hamakom-osint_osint-db__search_text mcp__plugin_hamakom-osint_osint-db__lead_inbox
 name: osint-daily-leads
 version: '2.4.0'
 description: דייג'סט בוקר של לידים תחקיריים - מה חדש ב-osint-db מאז הסריקה הקודמת - עבור דסק "המקום הכי חם בגיהנום". סורק את הפעולות של המדינה שמשנות מציאות - מעברי סטטוס בתכנון (yosh_status_history, mavat_status_history), החלטות ממשלה ורגולטורים, תזכירים, הצעות חוק, דוחות מבקר - ואת האותות (police_announcements, news_headlines). פטורים והתקשרויות אינם מקור ללידים. קובע את חלון הזמן מהריצה הקודמת (scrape_runs) או ברירת מחדל ל-24-48 השעות האחרונות, מעשיר כל מועמד מתוך המאגר עצמו, בודק שהוא לא פורסם, מדרג גם את העיתונות שלא פורסמה בעברית, ומדרג לפי הביט האמיתי של המקום. מתוכנן לרוץ כמשימה מתוזמנת בבוקר. הפעל כשדור כותב "לידים יומיים", "מה חדש במאגר", "תסרוק מה נכנס היום", "דייג'סט בוקר osint", "מה התחדש מאתמול", "תביא לי את הלידים של הבוקר". כל פריט הוא ליד לבדיקה עם עדיפות - לא ממצא מאומת; אימות מול ה-URL הרשמי לפני פרסום. לתיק על ישות ראה osint-entity-dossier;
@@ -47,6 +47,16 @@ GROUP BY source
 **אל תשתמש ב-`new_count`.** בכל הריצות שנבדקו הוא שווה ל-`row_count` (למשל 2569=2569), כלומר הוא סופר את מה שנסרק ולא את החדש. הקביעה של "מה חדש" נעשית ב-`new_since` על `first_seen_at`.
 
 מקור שה-`last_ok` שלו קודם לתחילת החלון: מדווחים עליו "לא נאסף מאז ...". ברירת המחדל לחלון היא 48 שעות אחורה, בתאריך יחסי: `date('now','-2 days')`. אל תכתוב תאריך קשיח בשאילתה; תאריך קשיח מתיישן והחלון יוצא שגוי. תעד בדוח את החלון שנבחר.
+
+## שלב 1ב - lead_inbox קודם (13.12.2026)
+
+לפני `new_since`, קרא ל-`lead_inbox(since)` עם אותו `since` מהשלב הקודם (או בלי, ל-7 ימים). זה תור הלידים של המאגר: פעולות מ-`acts` על 14 המקורות לפי **תאריך האירוע**, שורה לפעולה, עם מקור, תאריך, משפט, קישור ומאיפה הסדר הגיע. הוא מחליף את הסקירה הגסה של השלב הבא בנקודת פתיחה מסודרת, ואינו מחליף אותו: `new_since` נשאר לעומק, לטבלאות שאינן ב-`acts` ולבדיקת מה נקלט.
+
+- **קרא את הראש.** שם הספירה לפי מקור, ושורה כשאין פסק תקין של השופט ב-48 שעות. כשהשורה הזאת שם, כל הסדר הוא סדר מנוע (סכום, כמות, תאריך): אות גס ולא דירוג. אל תציג אותו כדירוג, והזכר בדוח שהשופט אינו עונה.
+- **פסק תקין** (`confidence` מעל 0) קובע סדר בתוך מקור ומופיע עם הנימוק. התייחס אליו כהמלצה לבדיקה, לא כעובדה.
+- **כלל הברזל שלמעלה גובר.** שורות מ-`mod_tenders`, `budget_contracts` ו-`budget_supports` חוזרות מ-`lead_inbox` כי הן מקורות ב-`acts`, אבל הן רקע ולא לידים. פטור ממכרז מופיע בכלי רק כשיש לו מפגש עם משפחת מקורות אחרת על ישות ספציפית (כלל 5 במצפן; סכום לבדו אינו סיבה). גם אז לפי הכלל כאן הוא רקע, עד שדור יקבע אחרת.
+- **שורה בלי קישור** (הצעות חוק בכנסת) אומרת זאת במפורש. אל תבנה כתובת; אמת את ההצעה באתר הכנסת לפי המזהה.
+- הפריטים שנבחרו ממשיכים לשלבים 3 עד 8 כמו כל ליד: קרא לפני שממסגרים, העשר, בדוק בלעדיות.
 
 ## שלב 2 - סריקה מקבילה לכל הטבלאות
 
