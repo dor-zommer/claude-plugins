@@ -15,15 +15,15 @@
   בסטורי מעל 340 הפיקסלים התחתונים, שבהם אין טקסט.
 - פלט: OUT.mp4 (H.264 yuv420p, 30fps, faststart) + OUT.poster.jpg לשקף הממלא את
   מקומו ב-Figma.
-דורש: ffmpeg, PIL עם raqm, cairosvg, numpy.
+דורש: ffmpeg, PIL עם raqm, numpy.
 """
 import argparse, json, os, subprocess, tempfile
 from PIL import Image, ImageDraw, ImageFont, features
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DS = os.path.normpath(f"{HERE}/../../../design-system")
-LOGO_ON_DARK = f"{DS}/assets/logo/logo-trilingual-on-dark.svg"
-LOGO_ON_LIGHT = f"{DS}/assets/logo/logo-trilingual-on-light.svg"
+LOGO_ON_DARK = f"{DS}/assets/logo/logo-trilingual-on-dark.png"
+LOGO_ON_LIGHT = f"{DS}/assets/logo/logo-trilingual-on-light.png"
 F_REG = f"{DS}/assets/fonts/graphikhlar-regular.otf"
 
 
@@ -38,11 +38,8 @@ def token(name, theme="campaign"):
 THEME = {"bg": "campaign", "paper": "campaign-paper"}
 
 
-def logo(width, svg, tmp):
-    import cairosvg
-    raw = f"{tmp}/logo.png"
-    cairosvg.svg2png(url=svg, write_to=raw, output_width=width * 4)
-    im = Image.open(raw).convert("RGBA")
+def logo(width, path):
+    im = Image.open(path).convert("RGBA")
     return im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
 
 
@@ -56,7 +53,7 @@ def overlay(a, W, H, tmp):
     margin = 90 if story else 72
     lg = None
     if a.logo != "none":
-        lg = logo(235 if story else 160, LOGO_ON_DARK if dark else LOGO_ON_LIGHT, tmp)
+        lg = logo(235 if story else 160, LOGO_ON_DARK if dark else LOGO_ON_LIGHT)
     if lg is not None:
         if story:
             pos = ((W - lg.width) // 2, 250)
