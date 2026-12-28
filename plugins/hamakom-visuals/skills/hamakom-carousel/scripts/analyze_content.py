@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-analyze_content.py — מנתח תוכן כתבה ומחזיר תכנון קרוסלה.
+analyze_content.py - מנתח תוכן כתבה ומחזיר תכנון קרוסלה.
 
 קלט:
   --url URL                         (כתבה ב-ha-makom.co.il)
   --text-file PATH                  (טקסט גולמי, אם אין URL)
-  --title TITLE                     (כותרת — חובה אם אין URL)
-  --byline NAME                     (שם הכותב/ת — אופציונלי)
-  --category CAT                    (קטגוריה — אופציונלי)
+  --title TITLE                     (כותרת - חובה אם אין URL)
+  --byline NAME                     (שם הכותב/ת - אופציונלי)
+  --category CAT                    (קטגוריה - אופציונלי)
   --archetype ARCH                  (override ידני: A/B/C/D/E/F)
   --slides N                        (override אורך: 6/8/10/12)
 
@@ -48,32 +48,32 @@ DEFAULT_SEQUENCES = {
     "A": [
         "cover-overlay", "hero-bleed-fade", "text-only-argument",
         "text-only-highlight", "split-text-photo", "split-text-cutouts",
-        "split-text-concept", "split-text-document", "closing-symbol", "cta-red",
+        "split-text-concept", "split-text-document", "closing-symbol", "cta-closing",
     ],
     "B": [
         "cover-overlay", "hero-bleed-fade", "text-only-argument",
         "text-only-highlight", "split-text-photo", "quote-pull",
-        "text-only-argument", "cta-red",
+        "text-only-argument", "cta-closing",
     ],
     "C": [
         "cover-overlay", "hero-bleed-fade", "split-text-cutouts",
         "quote-pull", "split-text-photo", "text-only-highlight",
-        "closing-symbol", "cta-red",
+        "closing-symbol", "cta-closing",
     ],
     "D": [
         "cover-overlay", "hero-bleed-fade", "text-only-highlight",
         "split-text-photo", "text-only-argument", "split-text-document",
-        "closing-symbol", "cta-red",
+        "closing-symbol", "cta-closing",
     ],
     "E": [
         "cover-overlay", "hero-bleed-fade", "split-text-document",
         "split-text-document", "text-only-highlight", "text-only-argument",
-        "split-text-photo", "cta-red",
+        "split-text-photo", "cta-closing",
     ],
     "F": [
         "cover-overlay", "hero-bleed-fade", "split-text-cutouts",
         "quote-pull", "split-text-photo", "quote-pull",
-        "split-text-cutouts", "cta-red",
+        "split-text-cutouts", "cta-closing",
     ],
 }
 
@@ -89,7 +89,7 @@ COURT_PHRASES = ["בית משפט", "בג\"ץ", "פרקליטות", "פסק די
 
 USER_AGENT = "Mozilla/5.0 (compatible; hamakom-carousel/1.0)"
 
-# Common Hebrew first names — used as a strong signal that a two-word token is actually a person
+# Common Hebrew first names - used as a strong signal that a two-word token is actually a person
 HEBREW_FIRST_NAMES = {
     # masculine
     "דוד", "יוסף", "משה", "אברהם", "יצחק", "יעקב", "אהרן", "שמואל", "דניאל",
@@ -119,7 +119,7 @@ HEBREW_FIRST_NAMES = {
 class ArticleHTMLParser(HTMLParser):
     """Extract title, byline, body paragraphs, images, category from ha-makom HTML.
 
-    Tracks `in_article_zone` carefully — between the first h1 and the first
+    Tracks `in_article_zone` carefully - between the first h1 and the first
     "related stories" marker. Outside the zone, we still capture meta tags but
     NOT body paragraphs or category links (which would otherwise pick up nav
     and footer content).
@@ -227,7 +227,7 @@ class ArticleHTMLParser(HTMLParser):
             elif "/category/" in href:
                 self.in_a_category = True
         elif tag in ("footer", "aside"):
-            # entering footer/aside — definitely outside article zone
+            # entering footer/aside - definitely outside article zone
             self.in_article_zone = False
 
     def handle_endtag(self, tag):
@@ -276,7 +276,7 @@ class ArticleHTMLParser(HTMLParser):
                 # only collect categories inside the article zone (or before h1)
                 # nav categories appear before h1; article categories appear right after
                 if self.in_article_zone or not self._article_zone_armed:
-                    # before zone armed = before h1 close, treat as nav — skip
+                    # before zone armed = before h1 close, treat as nav - skip
                     # after zone armed AND in zone = real article categories
                     if self.in_article_zone:
                         self.categories.append(a_text)
@@ -369,14 +369,14 @@ def extract_quotes(paragraphs: List[Dict]) -> List[str]:
         # explicit Hebrew quote-of-speech marks ״...״
         for m in re.finditer(r'״([^״]{25,260})״', text):
             candidates.append(m.group(1))
-        # plain " quotes — only if the opening is followed by a non-abbreviation
+        # plain " quotes - only if the opening is followed by a non-abbreviation
         # (i.e., next char is space, Hebrew letter that's NOT followed by another quote, etc.)
         # Most reliable: look for " preceded by space/start, ending with " followed by space/punct
         for m in re.finditer(r'(?:^|[\s\(])"([^"]{25,260}?)"(?=[\s,.;\)]|$)', text):
             inner = m.group(1)
-            # filter: must look like a sentence — first char Hebrew letter (full word, not abbreviation fragment)
+            # filter: must look like a sentence - first char Hebrew letter (full word, not abbreviation fragment)
             if re.match(r"^[א-ת]", inner):
-                # additional filter — first 4 chars shouldn't form a known abbreviation start
+                # additional filter - first 4 chars shouldn't form a known abbreviation start
                 candidates.append(inner)
         for c in candidates:
             add(c)
@@ -384,7 +384,7 @@ def extract_quotes(paragraphs: List[Dict]) -> List[str]:
 
 
 def extract_named_people(text: str) -> List[str]:
-    """Extract real people names — requires either:
+    """Extract real people names - requires either:
        (a) first token matches HEBREW_FIRST_NAMES, OR
        (b) the same two-word phrase appears 3+ times in the text.
     """
@@ -395,7 +395,7 @@ def extract_named_people(text: str) -> List[str]:
         full = f"{first} {last}"
         counts[full] = counts.get(full, 0) + 1
 
-    # noise blacklist — first words that are never first names but match the pattern
+    # noise blacklist - first words that are never first names but match the pattern
     NOISE_FIRSTS = {
         "באמצע", "מקורבים", "כ", "בני", "טוענים", "בררנית", "אמצעי", "השב",
         "בית", "כל", "אחרי", "לפני", "כמו", "בלי", "עם", "אבל", "ויש",
@@ -427,7 +427,7 @@ def extract_named_people(text: str) -> List[str]:
         if is_known_first or is_known_last:
             people.append(full)
         elif count >= 3:
-            # frequent enough — likely a real name even if not in our list
+            # frequent enough - likely a real name even if not in our list
             people.append(full)
     return people
 
@@ -495,10 +495,10 @@ def choose_archetype(article: Dict, override: Optional[str] = None) -> Tuple[str
     3. Strong investigation signals (court + docs + dates) → A
        (even without explicit "תחקירים" category, since articles are often
        tagged by topic like "דמוקרטיה במשבר" or "משפט ופלילים")
-    4. Mosaic — 4+ protagonists AND no strong investigation signals
-    5. Document-driven — explicit mention of document/petition in title
-    6. Breaking — recent + hot category
-    7. Profile — title is a person name
+    4. Mosaic - 4+ protagonists AND no strong investigation signals
+    5. Document-driven - explicit mention of document/petition in title
+    6. Breaking - recent + hot category
+    7. Profile - title is a person name
     8. Default → A
     """
     if override:
@@ -523,7 +523,7 @@ def choose_archetype(article: Dict, override: Optional[str] = None) -> Tuple[str
     date_count = count_dates(full_text)
     invest_score = doc_count + court_count + (date_count // 3)
 
-    # Rule 3a: Explicit investigation category — lower threshold
+    # Rule 3a: Explicit investigation category - lower threshold
     if is_invest_cat and invest_score >= 2:
         return "A", (f"קטגוריה 'תחקירים' + {doc_count} מסמכים, "
                      f"{court_count} ביטויי בית-משפט, {date_count} תאריכים")
@@ -534,7 +534,7 @@ def choose_archetype(article: Dict, override: Optional[str] = None) -> Tuple[str
         return "A", (f"סיגנלי תחקיר חזקים: {doc_count} מסמכים, "
                      f"{court_count} ביטויי בית-משפט, {date_count} תאריכים")
 
-    # Rule 4: Mosaic — only if NOT a strong investigation
+    # Rule 4: Mosaic - only if NOT a strong investigation
     people = count_people(full_text)
     if people >= 4 and invest_score < 3:
         return "F", f"{people} דמויות שונות בכתבה (sub-investigation) → Mosaic"
@@ -553,7 +553,7 @@ def choose_archetype(article: Dict, override: Optional[str] = None) -> Tuple[str
         return "C", f"הכותרת מכילה שם דמות → Profile"
 
     # Rule 8: Default
-    return "A", "ברירת מחדל — Investigation-System"
+    return "A", "ברירת מחדל - Investigation-System"
 
 
 # --- Sequence assembly --------------------------------------------------------
@@ -564,7 +564,7 @@ def adjust_sequence_length(sequence: List[str], target: int) -> List[str]:
         return sequence
     cover = sequence[0]    # cover-overlay
     hero = sequence[1]     # hero-bleed-fade
-    cta = sequence[-1]     # cta-red
+    cta = sequence[-1]     # cta-closing
     middle = sequence[2:-1]
 
     target_middle = target - 3
@@ -572,12 +572,12 @@ def adjust_sequence_length(sequence: List[str], target: int) -> List[str]:
         target_middle = 1
 
     if target_middle < len(middle):
-        # Trim — remove from the middle (keep first and last middle blocks)
+        # Trim - remove from the middle (keep first and last middle blocks)
         keep_indices = sorted([0, len(middle) - 1] +
                               list(range(1, len(middle) - 1))[:target_middle - 2])
         middle = [middle[i] for i in keep_indices][:target_middle]
     elif target_middle > len(middle):
-        # Extend — duplicate variation-friendly blocks
+        # Extend - duplicate variation-friendly blocks
         fillers = ["text-only-argument", "quote-pull", "split-text-photo"]
         idx = 0
         while len(middle) < target_middle:
@@ -669,7 +669,7 @@ def assign_content_to_slides(article: Dict, sequence: List[str]) -> List[Dict]:
             para_cursor += 1
             slide["image_role"] = "cutouts"
             # extract people names from the ENTIRE article (not just this paragraph)
-            # — cutouts represent the protagonists across the whole story
+            # - cutouts represent the protagonists across the whole story
             full_text = " ".join(p["text"] for p in paragraphs)
             ppl = extract_named_people(full_text)
             # rank by frequency in the article
@@ -707,7 +707,7 @@ def assign_content_to_slides(article: Dict, sequence: List[str]) -> List[Dict]:
             slide["summary"] = body_paras[-1] if body_paras else subtitle
             slide["image_role"] = "hero-reuse"
 
-        elif block == "cta-red":
+        elif block == "cta-closing":
             slide["primary"] = "כשציבור מממן, ציבור קובע."
             slide["secondary"] = "ללא פרסומות. ללא בעלי הון."
             slide["button"] = "תמיכה קבועה"
