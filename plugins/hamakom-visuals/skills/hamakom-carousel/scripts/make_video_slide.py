@@ -5,21 +5,19 @@
       --credit "תיעוד: בצלם" [--mode fill|fit] [--bg bg|paper] [--mute] \
       [--logo bottom|top|none] [--size 1080x1350|1080x1920] [--crop W:H:X:Y]
 
-- fill: ממלא את הפריים וחותך עודפים (ברירת מחדל). fit: כל הפריים נראה, והשאר רקע
-  `bg` (#141413) או `paper` (#F3EFE9), לצילומי מסך מוקלטים, מסמכים וידאו אנכי צר.
-- הלוגו הראשי הוא התלת-לשוני (assets/logo/logo-trilingual-on-dark.svg על רקע כהה,
-  logo-trilingual-on-light.svg על `paper`). הצבע בא מקובץ ה-SVG עצמו ולא נצבע בקוד.
-  פוסט (1080x1350): פינה שמאלית תחתונה, רוחב 160, שוליים 72.
-  סטורי (1080x1920): מרכז עליון, רוחב 235, במרחק 250 מהקצה.
-  `--logo top` בפוסט מעביר אותו לפינה השמאלית העליונה (כשהוא מתנגש בלוגו של המקור).
-- הקרדיט ב-Graphik HLAR 400 עם libraqm (עברית מימין לשמאל), מיושר לימין בשוליים.
-  בפוסט הוא על שורת הלוגו, בסטורי מעל 340 הפיקסלים התחתונים (אין שם טקסט).
-- אין פס חתימה ואין שורת כתובת: אלה הוסרו מהמערכת.
+- fill: ממלא את הפריים וחותך עודפים (ברירת מחדל). fit: כל הפריים נראה, והשאר ברקע
+  של הערכה `campaign` (--bg bg) או `campaign-paper` (--bg paper), לצילומי מסך מוקלטים,
+  למסמכים ולוידאו אנכי צר.
+- הצבעים נקראים מ-design-system/tokens.json. הלוגו נטען מהקובץ ולא נצבע בקוד.
+- הלוגו בפוסט: פינה שמאלית תחתונה, רוחב 160, שוליים 72. `--logo top` מעביר אותו לפינה
+  העליונה, כשהוא מתנגש בלוגו של המקור. בסטורי: מרכז עליון, רוחב 235, 250 מהקצה.
+- הקרדיט ב-Graphik 400 עם libraqm (עברית מימין לשמאל). בפוסט הוא על שורת הלוגו,
+  בסטורי מעל 340 הפיקסלים התחתונים, שבהם אין טקסט.
 - פלט: OUT.mp4 (H.264 yuv420p, 30fps, faststart) + OUT.poster.jpg לשקף הממלא את
   מקומו ב-Figma.
 דורש: ffmpeg, PIL עם raqm, cairosvg, numpy.
 """
-import argparse, os, subprocess, tempfile
+import argparse, json, os, subprocess, tempfile
 from PIL import Image, ImageDraw, ImageFont, features
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -27,12 +25,17 @@ DS = os.path.normpath(f"{HERE}/../../../design-system")
 LOGO_ON_DARK = f"{DS}/assets/logo/logo-trilingual-on-dark.svg"
 LOGO_ON_LIGHT = f"{DS}/assets/logo/logo-trilingual-on-light.svg"
 F_REG = f"{DS}/assets/fonts/graphikhlar-regular.otf"
-BG = (0x14, 0x14, 0x13)        # bg (קמפיין)
-PAPER = (0xF3, 0xEF, 0xE9)     # paper
-INK = (0xF3, 0xEF, 0xE9)       # ink על bg
-INK_ON_PAPER = (0x14, 0x14, 0x13)
-INK_SOFT = (0xB5, 0xB5, 0xB0)  # ink-soft על bg
-INK_SOFT_ON_PAPER = (0x6B, 0x6A, 0x63)
+
+
+def token(name, theme="campaign"):
+    """ערך של טוקן ממערכת העיצוב. טוקן בלי ערך לערכה מקבל את הערך של campaign."""
+    with open(f"{DS}/tokens.json", encoding="utf-8") as fh:
+        v = next(t["value"] for t in json.load(fh)["color"]["tokens"] if t["name"] == name)
+    h = v if isinstance(v, str) else v.get(theme, v["campaign"])
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+THEME = {"bg": "campaign", "paper": "campaign-paper"}
 
 
 def logo(width, svg, tmp):
@@ -47,12 +50,13 @@ def overlay(a, W, H, tmp):
     story = H >= 1900
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     dark = a.mode == "fill" or a.bg == "bg"
-    ink_soft = INK_SOFT if dark else INK_SOFT_ON_PAPER
+    bg = token("bg")
+    # על צילום נע הקרדיט ב-ink-soft, ועל רקע נקי ב-ink-faint
+    credit_ink = token("ink-soft") if a.mode == "fill" else token("ink-faint", THEME[a.bg])
     margin = 90 if story else 72
     lg = None
     if a.logo != "none":
         lg = logo(235 if story else 160, LOGO_ON_DARK if dark else LOGO_ON_LIGHT, tmp)
-    # מיקום הלוגו לפי DS סעיף 5
     if lg is not None:
         if story:
             pos = ((W - lg.width) // 2, 250)
@@ -61,20 +65,20 @@ def overlay(a, W, H, tmp):
     # שורת הקרדיט: סטורי - מעל 340 התחתונים; פוסט - בשורת הלוגו
     f = ImageFont.truetype(F_REG, 22, layout_engine=ImageFont.Layout.RAQM)
     credit_y = (H - 340 - 4) if story else (H - margin)
-    if a.mode == "fill":  # הצללה בתחתית, מתחת לקרדיט: שקיפות #141413 בלבד
+    if a.mode == "fill":  # הצללה בתחתית, מתחת לקרדיט
         g = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         px = g.load()
-        y0 = max(0, credit_y - 220)
+        y0 = max(0, credit_y - 260)       # 88 אחוז כבר מעל הקרדיט ומעל הלוגו
         for y in range(y0, H):
-            al = int(200 * min(1.0, (y - y0) / max(1, (credit_y + 40 - y0))) ** 1.3)
+            al = int(225 * min(1.0, (y - y0) / 190) ** 1.2)
             for x in range(W):
-                px[x, y] = (*BG, al)
+                px[x, y] = (*bg, al)
         img = Image.alpha_composite(img, g)
     if lg is not None:
         img.alpha_composite(lg, pos)
     d = ImageDraw.Draw(img)
     if a.credit:
-        d.text((W - margin, credit_y), a.credit, font=f, fill=(*ink_soft, 255), anchor="rs", direction="rtl")
+        d.text((W - margin, credit_y), a.credit, font=f, fill=(*credit_ink, 255), anchor="rs", direction="rtl")
     p = f"{tmp}/overlay.png"
     img.save(p)
     return p
@@ -100,7 +104,7 @@ def main():
         if a.mode == "fill":
             v = pre + f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}"
         else:
-            bg = "0x141413" if a.bg == "bg" else "0xF3EFE9"
+            bg = "0x%02X%02X%02X" % token("bg", THEME[a.bg])
             v = pre + f"scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color={bg}"
         cmd = ["ffmpeg", "-y", "-v", "error", "-ss", str(a.start)]
         if a.dur: cmd += ["-t", str(a.dur)]

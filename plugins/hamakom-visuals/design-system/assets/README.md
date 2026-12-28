@@ -11,18 +11,19 @@
 | `logo/logo-trilingual-on-light.svg` | הלוגו הראשי, תלת-לשוני, מלא ב-`#141413` | על רקע בהיר |
 | `logo/logo-square-on-dark.svg` | הלוגו הריבועי, מלא ב-`#FFFFFF` | אייקון, פוטר, מקום קטן, על רקע כהה |
 | `logo/logo-square-on-light.svg` | הלוגו הריבועי, מלא ב-`#141413` | אייקון, פוטר, מקום קטן, על רקע בהיר |
-| `fonts/HaMakom-Regular.ttf`, `.woff2` | HaMakom גרסה 11, משקל 400 בלבד | שמות סדרות, כותרות מדור, תוויות, כותרת גדולה, מספר גדול |
+| `fonts/NarkissShimshon-Extended.otf` | נרקיס שמשון, משקל 400 | כותרות, משפטים ארוכים, מספר גדול |
+| `fonts/HaMakom-Regular.ttf`, `.woff2` | HaMakom גרסה 12, משקל 400 בלבד | תווית או ביטוי קצר, עד ארבע מילים |
 | `fonts/graphikhlar-{regular,medium,semibold,bold}.otf` | Graphik HLAR 400, 500, 600, 700 | כותרות, גוף, ממשק, כפתורים |
 | `fonts/publicoheadlinehebrew-medium.ttf` | Publico Headline Hebrew 500 | כותרת מגזין, ציטוט |
 | `fonts/publicoheadlinehebrew-900.ttf` | Publico Headline Hebrew 900 | כותרת מגזין, ציטוט |
 | `fonts/fontef-license-03515.pdf` | רישיון Publico ו-Graphik | חברה עד 10 עובדים |
-| `video/closer_v3.mp4` | הסגיר המרונדר של הרילים, בעיצוב הגרסה הקודמת | **ממתין להחלפה**, ראו למטה |
 
 ## כללים
 
-- HaMakom רק במשקל 400. אין להתקין או לטעון משקלים אחרים שלו (בגרסה 11 קיימים בקבצי המקור קבצי Light, Book, Medium, Bold וקובץ משתנה, ואינם נכללים כאן בכוונה).
+- HaMakom רק במשקל 400. אין להתקין או לטעון משקלים אחרים שלו.
 - הלוגו לא נצבע ולא נבנה מטקסט. ב-Figma: `figma.createNodeFromSvg()`.
-- כיסוי הגליפים של HaMakom ורשימה לבנה לקוד: `../HAMAKOM-DS-2026.md`, סעיף 3.
+- כיסוי התווים של כל פונט ופתרון השמות בזמן ריצה: `../HAMAKOM-DS-2026.md`.
+- יחס הלוגו התלת-לשוני: 1270 על 559.6.
 
 ## התקנת הפונטים (חד-פעמית)
 
@@ -30,9 +31,9 @@
 cp plugins/hamakom-visuals/design-system/assets/fonts/*.otf plugins/hamakom-visuals/design-system/assets/fonts/*.ttf ~/Library/Fonts/
 ```
 
-## הסגיר המרונדר
+## הסגיר של הסרטונים
 
-`video/closer_v3.mp4` רונדר בעיצוב הגרסה הקודמת. הוא לא הוחלף בקובץ חדש בהעברה למערכת החדשה, כי רינדור חדש דורש אישור. סקריפט הרינדור (`make_closer.py` ב-`hamakom-video`) עודכן למפרט החדש. עד להחלפה הקובץ הזה לא עומד במערכת העיצוב.
+יושב בפלאגין הווידאו (`hamakom-video/assets/video/closer.mp4`) ולא כאן.
 
 ## רישיונות
 
@@ -43,4 +44,4 @@ cp plugins/hamakom-visuals/design-system/assets/fonts/*.otf plugins/hamakom-visu
 
 ## שינוי מותג
 
-עורכים את `../HAMAKOM-DS-2026.md` ומחליפים את הקובץ כאן. לא עורכים סקיל בודד.
+משנים במערכת העיצוב החיה, ואז מרעננים את העותקים. ראו `../HAMAKOM-DS-2026.md`, "רענון העותקים".

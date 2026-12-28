@@ -1,171 +1,73 @@
-# Build Update Card - תבנית Figma לכרטיס העדכון (HaMakom DS 2026, מצב קמפיין)
+# תבנית Figma לכרטיס העדכון
 
-> עמוד Figma אחד עם 3 פריימים: `update-whatsapp-1080x1080`,
-> `update-instagram-1080x1350`, `update-story-1080x1920`.
-> **קרא קודם** את SKILL.md ואת `../../../design-system/HAMAKOM-DS-2026.md`.
-> `use_figma` דורש פרמטר `description` - בלעדיו הקריאה נופלת ב-validation.
+> הכללים והבדיקות ב-`../SKILL.md`. הפונקציות והערכים (`THEMES`, `text`, `image`, `fit`, `shade`, `markStrip`, `logo`, `frame`) יושבים במקום אחד, `../../hamakom-graphic/scripts/build_graphics_page.md`, סעיפים 1 ו-2. מדביקים אותם לפני הקוד שכאן, יחד עם פתרון הפונטים מ-`../../../design-system/HAMAKOM-DS-2026.md`.
+> `use_figma` דורש פרמטר `description`.
 
----
+## התבנית
 
-## Flow
-
-```
-1. whoami -> planKey
-2. create_new_file (editorType=design)
-3. crop_for_formats.py base.png <YV>   -> sq.png / feed.png / story.png
-4. upload_assets count=3 (בלי nodeId) -> POST כל קובץ -> 3 imageHashes
-5. use_figma -> בונה את שלושת הפריימים (הלוגו נטען מ-SVG, לא מועלה)
-6. תיקון ה-pill לפי רוחב הטקסט (ראה "מלכודת ה-pill" ב-SKILL.md)
-7. get_screenshot x3 ל-QA -> ניקוי Page 1
-```
-
----
-
-## תבנית JS
+הטקסט מחושב מלמטה למעלה, כדי שהגוש יישאר נמוך והתמונה גלויה. הגדלים הם נקודת פתיחה: מודדים ומסתכלים.
 
 ```javascript
-// ============================ INPUTS ============================
-const IMG = { sq:"<hash>", feed:"<hash>", story:"<hash>" };
-const hex = h => ({ r:parseInt(h.slice(1,3),16)/255, g:parseInt(h.slice(3,5),16)/255, b:parseInt(h.slice(5,7),16)/255 });
-
-// טוקני DS, מצב קמפיין. שמות תפקיד בלבד.
-const C = {
-  bg: hex("#141413"), ink: hex("#F3EFE9"), inkSoft: hex("#B5B5B0"),
-  action: hex("#5E7344"), onAction: hex("#FFFFFF"),
-  accent: hex("#D97757"), opinion: hex("#A98CC0"), investigations: hex("#83A25D"),
-  duo03: hex("#AC604C"),   // דואוטון חדשות ועדכון
-};
-const KIND = "update";                                   // update | opinion | investigation
-const BYLINE_COLOR = { update:C.accent, opinion:C.opinion, investigation:C.investigations }[KIND];
+const page = figma.createPage(); page.name = "כרטיס עדכון"; await figma.setCurrentPageAsync(page);
 const CONTENT = {
-  pill:  "עכשיו ב<מקום>",
-  head:  "<שורת העדכון - שורה אחת>",
-  sub:   "<סטטוס במשפט אחד>",
-  byline:"<שם הכותב/ת>",                                // שם בלבד
+  label:  "<עד ארבע מילים>",
+  head:   "<שורת העדכון>",
+  sub:    "<סטטוס במשפט אחד>",
+  time:   null,                                      // "14:20", רק כשהיא ידועה
+  byline: "<שם הכותב/ת>",
+  credit: "<קרדיט הצילום, מילה במילה>",               // null כשאין צילום
 };
+const IMG = { sq:"<hash>", feed:"<hash>", story:"<hash>" };   // null: כרטיס בלי צילום
+const FILL = null;                                   // בלי צילום: { bg:"#AC604C", ink:"#FFFFFF" }, duo-NN אחד ובדיקת ניגודיות
 
-// הלוגו התלת-לשוני: הדביקו כאן את תוכן הקובץ כמו שהוא
-// design-system/assets/logo/logo-trilingual-on-dark.svg (viewBox 1270.0 x 559.6)
-const LOGO_SVG = `<...paste the SVG file contents verbatim...>`;
-const LOGO_AR = 1270.0 / 559.6;
+function card(name, x, W, H, hash, o) {
+  const f = frame(name, x, W, H), M = o.m, w = W - 2 * M, story = H === 1920;
+  const ink = FILL ? FILL.ink : T.ink, soft = T.inkSoft, faint = T.inkFaint;
+  let photo = null;
+  if (hash && !FILL) { photo = image({ hash, x:0, y:0, w:W, h:H, name:"צילום" }); f.appendChild(photo); }
 
-// ============================ FONTS ============================
-// הדביקו את ה-resolver מ-SKILL.md (DS סעיף 4: ROLE + dispFont).
-// נפילה ל-Inter היא כשל. חיתוכי TRIAL: לדווח trial_cuts_used.
+  const bottom = story ? H - 340 : H - M;
+  const lw = story ? 235 : 160, lh = Math.round(lw / LOGO_AR);
+  const L = logo(lw, M, bottom - lh), cx = M + lw + 32, cw = W - M - cx;
+  // הלוגו לא יושב על בלוק צבע: המילוי נגמר מעל השורה התחתונה, והיא נשארת על bg
+  if (FILL) f.appendChild(rect({ x:0, y:0, w:W, h:bottom - lh - 40, color:FILL.bg, name:"מילוי" }));
 
-// ============================ PAGE ============================
-const page = figma.createPage();
-page.name = "Update card - 3 פורמטים";
-await figma.setCurrentPageAsync(page);
+  let y = bottom; const nodes = [];
+  const up = (t, gap) => { t.y = y - t.height; y = t.y - gap; nodes.push(t); return t; };
+  if (CONTENT.credit && photo) up(text({ chars:CONTENT.credit, font:ROLE.reg, size:o.small, color:faint, x:cx, y:0, w:cw, name:"קרדיט" }), 10);
+  up(text({ chars:[CONTENT.time, CONTENT.byline].filter(Boolean).join("  |  "), font:ROLE.semi, size:o.byline, color:soft, x:cx, y:0, w:cw, name:"שעה ושם" }), 0);
+  y = Math.min(y, bottom - lh) - o.gap - (FILL ? 40 : 0);
+  up(text({ chars:CONTENT.sub, font:ROLE.reg, size:o.sub, color:ink, x:M, y:0, w, lh:135, name:"סטטוס" }), 22);
+  const head = text({ chars:CONTENT.head, font:headFont(CONTENT.head), size:o.max, color:ink, x:M, y:0, w, lh:106, name:"שורת העדכון" });
+  const size = fit(head, { max:o.max, min:72, lines:2, lh:106 });
+  up(head, 26);
+  const [strip, label] = markStrip({ chars:CONTENT.label, font:labelFont(CONTENT.label), size:o.label, right:W - M, pad:16,
+    y:y - Math.round(o.label * 1.3), name:"תווית" });
 
-// ============================ HELPERS ============================
-function R(o){ const r=figma.createRectangle(); r.x=o.x; r.y=o.y; r.resize(o.w,o.h);
-  if(o.fills) r.fills=o.fills;
-  else r.fills=[{type:"SOLID",color:o.color,opacity:o.opacity==null?1:o.opacity}];
-  if(o.cornerRadius!=null) r.cornerRadius=o.cornerRadius; return r; }
-
-async function T(o){ const t=figma.createText();
-  try{ t.fontName=o.font; }catch(e){ t.fontName={family:"Inter",style:"Regular"}; }
-  t.fontSize=o.size; if(o.lhPct) t.lineHeight={unit:"PERCENT",value:o.lhPct};
-  t.characters=o.chars; t.textAlignHorizontal=o.align;
-  t.fills=[{type:"SOLID",color:o.color,opacity:o.opacity==null?1:o.opacity}];
-  t.textAutoResize="HEIGHT"; t.resize(o.w,t.height); t.x=o.x; t.y=o.y; return t; }
-
-// לוגו מקובץ ה-SVG. הקובץ צבוע בעצמו - לא צובעים בקוד.
-function LOGO(f, x, y, w){
-  const n = figma.createNodeFromSvg(LOGO_SVG);
-  n.resize(w, Math.round(w / LOGO_AR)); n.x = x; n.y = y; n.name = "logo"; f.appendChild(n); return n; }
-
-// ============================ BUILD FRAME ============================
-// מלמטה למעלה: byline -> sub -> head -> pill -> גרדיאנט. הלוגו לפי DS סעיף 5.
-async function buildCard(name, posX, W, H, imgHash, S, isStory) {
-  const f = figma.createFrame(); f.name=name; f.resize(W,H); f.x=posX; f.y=0;
-  f.fills=[{type:"SOLID",color:C.bg}]; f.clipsContent=true;
-
-  const photo = R({x:0,y:0,w:W,h:H,color:C.bg}); photo.name="photo";
-  photo.fills=[{type:"IMAGE",scaleMode:"FILL",imageHash:imgHash,filters:{saturation:-1}}];
-  f.appendChild(photo);
-  // קירוב דואוטון (זמני): שכבת גוון מעל התמונה בגווני בהירות בלבד. הדואוטון המלא נעשה בקוד לפני ההעלאה.
-  const tone = R({x:0,y:0,w:W,h:H,color:C.duo03}); tone.name="duotone-approx";
-  tone.blendMode="MULTIPLY"; f.appendChild(tone);
-
-  // לוגו: פוסט - פינה שמאלית תחתונה (רוחב 160, שוליים 72). סטורי - מרכז עליון (רוחב 235, y=250).
-  const tx = S.padX, tw = W - 2*S.padX;
-  let bottom = S.textBottom;
-  if (isStory) {
-    LOGO(f, Math.round((W-S.logoW)/2), 250, S.logoW);
-  } else {
-    const lh = Math.round(S.logoW / LOGO_AR);
-    LOGO(f, 72, H - 72 - lh, S.logoW);
+  if (photo) {
+    photo.resize(W, Math.min(H, Math.round(strip.y + 0.12 * H + 60)));
+    f.appendChild(shade(W, H, strip.y, o.ramp));
   }
-
-  const byline = await T({chars:CONTENT.byline, font:ROLE.semi, size:S.bylineSize,
-    color:BYLINE_COLOR, x:tx, y:0, w:tw, align:"RIGHT"});
-  byline.y = bottom - byline.height; f.appendChild(byline);
-
-  const sub = await T({chars:CONTENT.sub, font:ROLE.reg, size:S.subSize,
-    color:C.ink, x:tx, y:0, w:tw, align:"RIGHT", lhPct:142});
-  sub.y = byline.y - S.subGap - sub.height; f.appendChild(sub);
-
-  const head = await T({chars:CONTENT.head, font:dispFont(CONTENT.head), size:S.headSize,
-    color:C.ink, x:tx, y:0, w:tw, align:"RIGHT", lhPct:112});
-  head.y = sub.y - S.headGap - head.height; f.appendChild(head);
-
-  // --- pill: מודדים את הטקסט ברוחב טבעי, לא מניחים ---
-  const pillTxt = await T({chars:CONTENT.pill, font:ROLE.semi, size:S.pillSize,
-    color:C.onAction, x:0, y:0, w:600, align:"RIGHT"});
-  pillTxt.textAutoResize = "WIDTH_AND_HEIGHT";          // עכשיו width אמיתי
-  const pillW = Math.ceil(pillTxt.width) + 2*S.pillPadH;
-  const pillX = W - S.padX - pillW, pillY = head.y - S.pillGap - S.pillH;
-  const pill = R({x:pillX, y:pillY, w:pillW, h:S.pillH, color:C.action, cornerRadius:3});
-  pill.name="pill"; f.appendChild(pill);
-  pillTxt.textAutoResize = "HEIGHT";
-  pillTxt.resize(pillW, pillTxt.height);
-  pillTxt.textAlignHorizontal = "CENTER";
-  pillTxt.x = pillX;
-  pillTxt.y = Math.round(pillY + (S.pillH - pillTxt.height)/2);
-  f.appendChild(pillTxt);
-
-  // גרדיאנט מעוגן ב-pill, מוזרק מעל התמונה והגוון ומתחת לטקסט (הצללה בלבד)
-  const anchor = pillY / H;
-  const p2 = Math.max(0.01, anchor - 0.22), p3 = Math.max(p2+0.01, anchor + 0.02);
-  const grad = R({x:0,y:0,w:W,h:H,fills:[{type:"GRADIENT_LINEAR",
-    gradientTransform:[[0,1,0],[-1,0,1]], gradientStops:[
-      {position:0.0, color:{...C.bg,a:0.0}},
-      {position:p2,  color:{...C.bg,a:0.0}},
-      {position:p3,  color:{...C.bg,a:0.78}},
-      {position:1.0, color:{...C.bg,a:1.0}},
-    ]}]});
-  grad.name="gradient"; f.insertChild(2, grad);
-
+  for (const n of [strip, label, ...nodes, L]) f.appendChild(n);
   page.appendChild(f);
-  return { name, id:f.id, pillW, headH:Math.round(head.height), chars:CONTENT.head, textTop:Math.round(pillY) };
+  return { name, id:f.id, chars:head.characters, size, top:Math.round(strip.y), bottom:Math.round(bottom), labelW:Math.round(strip.width) };
 }
 
-// ============================ 3 FORMATS ============================
-const SQ    = { padX:72, textBottom:1008, logoW:160, bylineGap:34, bylineSize:26,
-                subGap:20, subSize:34, headGap:20, headSize:62,
-                pillGap:22, pillH:52, pillSize:26, pillPadH:26 };
-const FEED  = { ...SQ, textBottom:1278 };
-const STORY = { padX:90, textBottom:1580, logoW:235, bylineGap:40, bylineSize:30,
-                subGap:24, subSize:38, headGap:24, headSize:70,
-                pillGap:26, pillH:60, pillSize:30, pillPadH:30 };
-
-const r1 = await buildCard("update-whatsapp-1080x1080",  0,    1080, 1080, IMG.sq,    SQ,    false);
-const r2 = await buildCard("update-instagram-1080x1350", 1260, 1080, 1350, IMG.feed,  FEED,  false);
-const r3 = await buildCard("update-story-1080x1920",     2520, 1080, 1920, IMG.story, STORY, true);
-
-const headsIdentical = new Set([r1,r2,r3].map(r=>r.chars)).size === 1;
-const headOneLine = [r1,r2,r3].every(r => r.headH < 100);   // שורה אחת בלבד
-const storyClear = r3.textTop >= 250;                        // אין טקסט באזור העליון
-
-return { status:"ok", pageId:page.id, fontFallback, headsIdentical, headOneLine, storyClear,
-  frames:[r1,r2,r3], createdNodeIds:[r1.id,r2.id,r3.id] };
+const post = { m:72, max:112, sub:34, label:40, byline:28, small:22, gap:30, ramp:300 };
+const r = [
+  card("update-whatsapp-1080x1080",  0,    1080, 1080, IMG.sq,    post),
+  card("update-instagram-1080x1350", 1260, 1080, 1350, IMG.feed,  post),
+  card("update-story-1080x1920",     2520, 1080, 1920, IMG.story, { ...post, m:90, sub:40, label:46, byline:32, small:24 }),
+];
+const textsIdentical = new Set(r.map(x => x.chars)).size === 1;
+const headOk = r.every(x => x.size !== null);        // null: יותר משתי שורות. מקצרים את הטקסט
+const storyMarginsOk = r[2].top >= 250 && r[2].bottom <= 1580;
+return { fontFallback, trialCuts, textsIdentical, headOk, storyMarginsOk, frames:r };
 ```
 
----
+על רקע כהה נקי התווית יכולה להיות המילים עצמן ב-#F3EF0C, בלי פס: `text` עם `color:MARKER` במקום `markStrip`.
 
-## ניקוי Page 1 (חובה לפני מסירה)
+## ניקוי Page 1, לפני מסירה
 
 ```javascript
 const first = figma.root.children[0];
@@ -174,11 +76,3 @@ const removed = [];
 for (const c of [...first.children]) { removed.push(c.name); c.remove(); }
 return { removed };
 ```
-
----
-
-## עיצוב - כן/לא
-
-כן: תמונה full-bleed עם הנושא בשליש העליון, גרדיאנט `#141413` מעוגן ב-pill, pill מלבני ב-`#5E7344` צמוד לטקסט שלו, שורת עדכון אחת ב-Graphik 700, שורת משנה, byline בצבע התפקיד, לוגו תלת-לשוני מהקובץ במיקום DS סעיף 5.
-
-לא: h1 verbatim (זה `hamakom-graphic`); pill ברוחב קבוע או קפסולה; כותרת בשתי שורות; לוגו מטקסט; פס חתימה; שורת כתובת ליד הלוגו; נפילה ל-Inter; אימוג'ים; טקסט ב-340 הפיקסלים התחתונים או ב-250 העליונים בסטורי.

@@ -1,205 +1,90 @@
-# מערכת העיצוב של המקום - מקור אמת ויזואלי
+# נספח טכני למערכת העיצוב
 
-> מסמך זה הוא מקור האמת היחיד לעיצוב הוויזואלי בכל הסקילים והפלאגינים שמפיקים חומר ממותג
-> (גרפיקות, קרוסלות, כרטיסי עדכון, רילים, וידאו, ניוזלטר, דפי נתונים, תרשימים).
-> מקור המערכת: מערכת העיצוב ב-Claude (`project/README.md` ו-`project/tokens.json`).
-> בסתירה בין מסמך זה לכל מסמך אחר בסקיל, מסמך זה גובר.
+> כל כללי העיצוב נמצאים ב-`README.md` שלצד הקובץ הזה, הערכים ב-`tokens.json` ונקודות הפתיחה לכל שימוש ב-`guides/`. אלה העתקים מדויקים של מערכת העיצוב החיה: https://claude.ai/artifact/3yLG3CbPKdhP5U2JpHimaG . הגרסה כתובה ב-`VERSION`. אם הגרסה החיה חדשה יותר, היא גוברת.
 >
-> המערכת הזאת מחליפה לגמרי את הגרסה הקודמת. אין להשתמש בערכי הגרסה הקודמת בשום מקום.
-> הנכסים (לוגואים ופונטים) יושבים ב-`assets/` לצד הקובץ הזה. פירוט והתקנה: `assets/README.md`.
+> כאן יש רק מה שאין במערכת העיצוב: פונטים בזמן ריצה, כיסוי תווים, קובצי הלוגו ומתכון לטיפול תמונה בקוד. לא מוסיפים לכאן כללי עיצוב ולא מעתיקים לכאן טבלאות צבע.
 
-## כללי יסוד
+## סדר העבודה בכל סקיל חזותי
 
-1. **צבעים רק בקוד hex.** אין שמות צבעים בשום מקום: לא בטקסט של סקיל, לא בהערות, לא בשמות משתנים ולא במפתחות JSON. משתנים וטוקנים מקבלים שמות תפקיד (`bg`, `ink`, `action`, `accent`, `section-opinion`, `duo-01`).
-2. **הפונט HaMakom רק במשקל 400 (Regular).** אין שימוש במשקלים אחרים שלו, ואין להתקין או לטעון אותם.
-3. **בלי קו מפריד ארוך.** מפרידים בתוך משפט במקף רגיל עם רווחים משני הצדדים.
-4. שטוח, בלי צללים. בלי אימוג'ים.
+1. קוראים את `project/README.md` ממערכת העיצוב החיה (כלי ה-Artifact, פעולת read), ואת השורה של השימוש ב-`project/guides/01-use-cases.md`. אין גישה: קוראים את העותקים שבתיקייה הזאת.
+2. קובעים מדרגה וערכה, ואז מחליטים מה הרעיון של היצירה הזאת. הקומפוזיציה, הגוון, סוג התמונה ומי מוביל נקבעים מחדש בכל עבודה.
+3. לפני מסירה עוברים על הפרק "לפני מסירה" ב-README ומסתכלים על התוצאה המוצגת.
 
-## 1. שני מצבים
+## פונטים בזמן ריצה
 
-כל יצירה שייכת לאחד משני מצבים. לא מערבבים.
-
-| | קמפיין | עריכה |
-|---|---|---|
-| איפה | באנרים, פוסטים, סטוריז, גיוס, קרוסלות, גרפיקות כתבה לרשתות, וידאו | אתר, אפליקציה, ניוזלטר, דף נתונים |
-| רקע | `#141413` | `#14140F` (כהה, ברירת מחדל) או `#FFFFFF` (בהיר) |
-| צילום | דואוטון או אחד מ-12 הטיפולים | צילום רגיל |
-| כותרת | Graphik 700, או HaMakom 400 גדול | Graphik 500 |
-| כפתור | מלבני, `#5E7344`, טקסט `#FFFFFF`, רדיוס 2 עד 4 | קפסולה, `#C2562F`, טקסט `#FFFFFF` |
-| הדגשה | `#A9B98E` | `#D97757` (על רקע בהיר: `#C2562F`) |
-
-## 2. טוקני צבע
-
-| טוקן | קמפיין | עריכה כהה | עריכה בהירה | תפקיד |
-|---|---|---|---|---|
-| `bg` | #141413 | #14140F | #FFFFFF | רקע |
-| `surface` | #1C1C17 | #1C1C17 | #F3F1EA | משטח מורם, בלוק, כרטיס |
-| `line` | #2E2E27 | #2E2E27 | #E3E1D8 | קו שיער |
-| `edge` | #5C594F | #5C594F | #B5B2A8 | מסגרת, מפריד חזק |
-| `ink` | #F3EFE9 | #F2F0E8 | #141413 | טקסט ראשי |
-| `ink-soft` | #B5B5B0 | #9B988E | #6B6A63 | טקסט משני, קרדיט |
-| `paper` | #F3EFE9 | #F3EFE9 | #F3EFE9 | משטח נייר |
-| `ink-on-paper` | #141413 | #141413 | #141413 | טקסט על `paper` |
-| `action` | #5E7344 | #5E7344 | #5E7344 | כפתור קמפיין |
-| `on-action` | #FFFFFF | #FFFFFF | #FFFFFF | טקסט על `action` |
-| `highlight` | #A9B98E | #A9B98E | #4F5E38 | הדגשה |
-| `accent` | #D97757 | #D97757 | #C2562F | אקסנט, מספר גדול, קיקר |
-| `button-strong` | #C2562F | #C2562F | #C2562F | כפתור עריכה |
-| `section-opinion` | #A98CC0 | #A98CC0 | #5E4476 | מדור דעה |
-| `section-investigations` | #83A25D | #83A25D | #4F5E38 | מדור תחקירים |
-| `most-read` | #D97757 | #D97757 | #D97757 | רק בלוק "הכי נצפים" |
-| `marker` | #F3EF0C | #F3EF0C | #F3EF0C | רק מרקר |
-| `redmail` | #FF4335 | #FF4335 | #FF4335 | רק המייל redmail |
-| `redmail-button` | #D62B12 | #D62B12 | #D62B12 | רק כפתור המייל redmail |
-| `duo-base` | #0E0D0B | #0E0D0B | #0E0D0B | בסיס הדואוטון |
-
-`most-read` רק לבלוק "הכי נצפים". `marker` רק למרקר. `redmail` ו-`redmail-button` רק למייל redmail.
-
-### גווני הדואוטון
-
-| טוקן | מילוי וכפתור | טקסט על `#141413` | מדור |
-|---|---|---|---|
-| `duo-01` | #788A5C | #A9B98E | תחקירים |
-| `duo-02` | #785C8C | #A98CC0 | דעה |
-| `duo-03` | #AC604C | #D97757 | חדשות ברשתות |
-| `duo-04` | #B45C40 | #E09070 | פודקאסט ווידאו |
-| `duo-05` | #4A6A8C | #8FAED0 | לא נקבע |
-| `duo-06` | #C9A227 | #E3C766 | לא נקבע. טקסט על המילוי רק ב-`#141413` |
-| `duo-07` | #B0362A | #E07A6E | לא נקבע |
-| `duo-08` | #3F7A74 | #7FB8B0 | לא נקבע |
-| `duo-09` | #9C4F6B | #D48BA6 | לא נקבע |
-| `duo-10` | #6B6A63 | #B5B2A8 | לא נקבע |
-
-- גוון אחד בכל יצירה.
-- `duo-05` עד `duo-10` אינם משויכים למדור. משתמשים בהם רק כשמבקשים אותם במפורש.
-- מתכון הדואוטון: מונוכרום, מיפוי מ-`#0E0D0B` לגוון, רעש 8 עד 12 אחוז, והתמונה נמסה ל-`#141413` בצד של הטקסט.
-
-### ניגודיות (נבדק)
-
-- `#FFFFFF` על `#5E7344`: תקין.
-- `#FFFFFF` על `#C2562F`: תקין.
-- `#D97757` על `#FFFFFF`: נכשל. על רקע בהיר משתמשים ב-`#C2562F`.
-- `#FFFFFF` על `#C9A227`: נכשל. על `duo-06` טקסט רק ב-`#141413`.
-
-## 3. טיפוגרפיה
-
-| פונט | משקלים | תפקיד |
-|---|---|---|
-| HaMakom | 400 בלבד | שמות סדרות, כותרות מדור, תוויות נושא, כותרות גדולות בפוסט ובסטורי, מספר גדול |
-| Graphik HLAR | 400, 500, 600, 700 | כותרות, גוף, ממשק, כפתורים |
-| Publico Headline Hebrew | 500, 900 | כותרת מגזין וציטוט בלבד, פעם אחת ביצירה |
-| Assistant | גיבוי ווב | רק כשאי אפשר לטעון את Graphik |
-
-- HaMakom לא משמש לגוף טקסט ולא לכפתורים.
-- Alef, Narkis Tam ו-Publico Mono: אין להם תפקיד עדיין, לא משתמשים בהם.
-
-### גדלים עיקריים
-
-| שימוש | פונט | גודל |
-|---|---|---|
-| כותרת קמפיין בפוסט | Graphik 700 | 52 |
-| כותרת קמפיין בבאנר 1200x300 | Graphik 700 | 34 |
-| כותרת קמפיין בסיידבר 300x600 | Graphik 700 | 27 |
-| כותרת גדולה בפוסט | HaMakom 400 | 120 |
-| כותרת גדולה בסטורי | HaMakom 400 | 100 עד 120 |
-| כותרת כתבה בעריכה | Graphik 500 | 28, גובה שורה 1.43 |
-| גוף | Graphik 400 | 17 |
-| קרדיט | Graphik 400 | 12 |
-
-### כיסוי הגליפים של HaMakom (גרסה 11, נמדד מהקובץ)
-
-- עברית מלאה (א עד ת כולל סופיות), מקף מחבר `־` (U+05BE), גרש `׳` וגרשיים `״`.
-- ספרות 0 עד 9 ופיסוק: ` ! " # % ' ( ) * + , - . / : ; = ? @ [ ] · … ₪ –`
-- לטינית חלקית: `A C D E F G H I J K L M N O P R S T U V W` ו-`a c d e f g h i j k l m n o p r s t u v w`. חסרות `B Q X Y Z` ו-`b q x y z`.
-- **הכלל:** מחרוזת שיש בה תו שלא מכוסה נופלת ל-Graphik 700. לעולם לא ל-Publico.
-- קו מפריד ארוך קיים בפונט אך אסור בטקסט, ולכן אינו ברשימה הלבנה.
-
-הרשימה הלבנה (להעתקה לקוד):
-
-```python
-HM_OK = set(chr(c) for c in range(0x05D0, 0x05EB)) | set("־׳״ ") | set(
-    "!\"#%'()*+,-./0123456789:;=?@[]·–…₪"
-    "ACDEFGHIJKLMNOPRSTUVWacdefghijklmnoprstuvw")
-def hm_ok(s): return all(ch in HM_OK or ch == "\n" for ch in s)
-def display_font(s): return "HaMakom-Regular" if hm_ok(s) else "Graphik-Bold"
-```
-
-```javascript
-const HM_RE = /^[א-ת־׳״ !"#%'()*+,\-.\/0-9:;=?@\[\]·–…₪ACDEFGHIJKLMNOPRSTUVWacdefghijklmnoprstuvw\n]*$/;
-const hamakomOK = s => HM_RE.test(s);
-```
-
-## 4. נכסים: פתרון בזמן ריצה
-
-הפונטים מותקנים מ-`assets/fonts/`. ב-Figma לא תמיד רואים אותם מיד, ולכן הקוד פותר בזמן ריצה את הזוג הקיים ולא מקודד שם קשיח:
+ב-Figma רשימת הפונטים מתעדכנת באיחור, ושם הזוג משתנה בין התקנות. לכן הקוד פותר את השם בזמן ריצה:
 
 ```javascript
 const fonts = await figma.listAvailableFontsAsync();
 const AV = new Set(fonts.map(f => f.fontName.family + "||" + f.fontName.style));
 const FB = {family:"Inter", style:"Regular"};
-const pick = c => c.find(x => AV.has(x.family+"||"+x.style)) || c[c.length-1] || FB;
+const pick = c => c.find(x => AV.has(x.family+"||"+x.style)) || FB;
+const G = s => pick([{family:"Graphik HLAR",style:s},{family:"Graphik HLAR "+s,style:"Regular"},{family:"Graphik HLAR TRIAL",style:s}]);
 const ROLE = {
-  display: pick([{family:"HaMakom",style:"Regular"},FB]),
-  reg:     pick([{family:"Graphik HLAR",style:"Regular"},{family:"Graphik HLAR Regular",style:"Regular"},FB]),
-  med:     pick([{family:"Graphik HLAR",style:"Medium"},{family:"Graphik HLAR Medium",style:"Regular"},FB]),
-  semi:    pick([{family:"Graphik HLAR",style:"Semibold"},{family:"Graphik HLAR Semibold",style:"Regular"},FB]),
-  bold:    pick([{family:"Graphik HLAR",style:"Bold"},{family:"Graphik HLAR Bold",style:"Regular"},FB]),
-  mag:     pick([{family:"Publico Headline Hebrew",style:"Medium"},{family:"Publico Headline Hebrew Medium",style:"Regular"},FB]),
-  mag900:  pick([{family:"Publico Headline Hebrew",style:"Black"},{family:"Publico Headline Hebrew Black",style:"Regular"},FB]),
+  head:  pick([{family:"Narkiss Shimshon",style:"Extended"},{family:"Narkiss Shimshon Extended",style:"Regular"}]),
+  label: pick([{family:"HaMakom",style:"Regular"}]),
+  reg: G("Regular"), med: G("Medium"), semi: G("Semibold"), bold: G("Bold"),
+  mag:   pick([{family:"Publico Headline Hebrew",style:"Medium"},{family:"Publico Headline Hebrew Medium",style:"Regular"}]),
 };
-const dispFont = text => (ROLE.display.family==="HaMakom" && hamakomOK(text)) ? ROLE.display : ROLE.bold;
-for (const r of Object.values(ROLE)) { try{ await figma.loadFontAsync(r);}catch(e){} }
+// תווים שיש בקובץ הפונט. מחרוזת עם תו אחד שחסר עוברת כולה ל-Graphik.
+const SHIMSHON = /^[א-ת־׳״ !"#$%'()*+,\-.\/0-9:;<=>?[\\\]_{|}–…₪€£“”‘’„•°×\n]*$/;
+const HAMAKOM  = /^[א-תA-Za-z0-9־׳״ !"#$%&'()*+,\-.\/:;<=>?@[\]_|–…₪€“”‘’•°×\n]*$/;
+const headFont  = s => ROLE.head.family !== "Inter" && SHIMSHON.test(s) ? ROLE.head : ROLE.bold;
+const labelFont = s => ROLE.label.family !== "Inter" && HAMAKOM.test(s) && s.trim().split(/\s+/).length <= 4 ? ROLE.label : ROLE.semi;
+for (const r of Object.values(ROLE)) { try { await figma.loadFontAsync(r); } catch (e) {} }
+const fontFallback = Object.values(ROLE).some(r => r.family === "Inter");     // כשל: עוצרים ומדווחים
+const trialCuts    = Object.values(ROLE).some(r => /TRIAL/.test(r.family));   // לציין בלבד
 ```
 
-## 5. לוגו
+- `headFont` לכותרת, לציטוט ולמספר גדול. כשהיצירה מתאימה יותר ל-Graphik בבולד, משתמשים ב-`ROLE.bold` ישירות. הבחירה לפי התוכן.
+- `labelFont` לתווית, לשם סדרה או לביטוי קצר בלבד, עד ארבע מילים. לא לכותרת ולא למספר גדול.
+- נרקיס שמשון רחב מ-Graphik בערך בשליש. גדלים ושבירת שורות לא עוברים ביניהם כמו שהם: מודדים מחדש.
 
-- הלוגו הראשי הוא התלת-לשוני (עברית, אנגלית, ערבית).
-  - על רקע כהה: `assets/logo/logo-trilingual-on-dark.svg` (מלא ב-`#FFFFFF`).
-  - על רקע בהיר: `assets/logo/logo-trilingual-on-light.svg` (מלא ב-`#141413`).
-- הלוגו הריבועי (`logo-square-on-dark.svg`, `logo-square-on-light.svg`) רק לאייקון, לפוטר ולמקום קטן.
-- לא צובעים בצבע אחר ולא בונים אותו מטקסט. ב-Figma: `figma.createNodeFromSvg()` על קובץ ה-SVG.
-- אין שורת `HA-MAKOM.CO.IL` לצד הלוגו הריבועי.
+ב-Python בודקים כיסוי מול הקובץ עצמו ולא מול רשימה:
 
-| פורמט | מיקום הלוגו |
+```python
+from fontTools.ttLib import TTFont
+def covers(path, s): cmap = TTFont(path).getBestCmap(); return all(ord(c) in cmap or c in "\n " for c in s)
+```
+
+| קובץ | מה אין בו |
 |---|---|
-| באנר רחב | שמאל תחתון, רוחב 120 |
-| סיידבר | מרכז עליון, רוחב 120 |
-| פוסט | פינה שמאלית, רוחב 160 |
-| סטורי | מרכז עליון, רוחב 235, במרחק 250 מהקצה |
-| ניוזלטר | מרכז, רוחב 180 |
+| `NarkissShimshon-Extended.otf` | אותיות לטיניות וערביות, `&`, `@`, `^` |
+| `HaMakom-Regular.ttf`, גרסה 12 | ערבית, גרש הפוך, `\ ^ { } ~`. האותיות הלטיניות B, Q, X, Y, Z הן טיוטה |
 
-## 6. פורמטים ושוליים
+התקנה חד-פעמית:
 
-| פורמט | שוליים |
-|---|---|
-| סטורי 1080x1920 | 250 למעלה, 340 למטה, 90 בצדדים |
-| פוסט 1080x1080 ו-1080x1350 | 64 עד 80 |
-| באנר רחב 1200x300 | 44 מימין, הטקסט ב-47% מהרוחב, הצילום בצד שמאל |
-| סיידבר 300x600 | 24 |
-| ניוזלטר 640 | 32 |
+```bash
+DS=$(ls -d ~/.claude/plugins/cache/hamakom-plugins/hamakom-visuals/*/design-system ~/.claude/plugins/synced/*/hamakom-visuals/design-system 2>/dev/null | sort -V | tail -1)
+cp "${DS:-plugins/hamakom-visuals/design-system}"/assets/fonts/*.?tf ~/Library/Fonts/
+```
 
-בסטורי אין טקסט ב-340 הפיקסלים התחתונים וב-250 העליונים (פרט ללוגו שמונח ב-250 מהקצה).
+## לוגו
 
-## 7. צורה
+ב-Figma: `figma.createNodeFromSvg()` על תוכן הקובץ כמו שהוא. לא צובעים אותו בקוד ולא בונים אותו מטקסט. הקבצים והיחסים ב-`assets/README.md`, והמיקום לכל פורמט בפרק "לוגו" ב-README.
 
-- שטוח, בלי צללים.
-- רדיוס לא עולה על 16: תמונות 6, בלוקים 14, כפתורי עריכה בקפסולה, כפתור קמפיין 2 עד 4.
-- גרדיאנט מותר רק כהצללה מתחת לטקסט על צילום, או כשהתמונה נמסה לרקע.
-- אין פס חתימה תחתון. אין שורת כתובת ליד הלוגו.
+## טיפול תמונה בקוד
 
-## 8. 12 טיפולי התמונה
+ברירת המחדל היא צילום עיתונות כמו שהוא. כשהיצירה היא סדרה, קמפיין, ארכיון, מסמך או הגנה על מקורות, אפשר טיפול אחד. דואוטון גרעיני, לפני ההעלאה ל-Figma:
 
-דואוטון גרעיני (ברירת מחדל לקמפיין), רשת נקודות, סטנסיל, ריזו, צילום מסמך, מרקר, משטח צבע, קווי סריקה, פוסטר, פיקסלים לחיסיון, נגטיב, קולאז' על נייר. טיפול אחד בכל יצירה.
-הכלי שמייצר אותם: https://claude.ai/artifact/JH4nByeHdyBrxUoyzo28zU
+```python
+import numpy as np
+from PIL import Image
 
-## 9. פס הנייר הקרוע
+def duotone(src, dst, tone_hex, base_hex="#0E0D0B", noise=0.10):
+    rgb = lambda h: np.array([int(h[i:i+2], 16) for i in (1, 3, 5)], dtype=np.float32)
+    g = np.asarray(Image.open(src).convert("L"), dtype=np.float32) / 255
+    g = np.clip(g + np.random.normal(0, noise / 2, g.shape), 0, 1)
+    out = rgb(base_hex) + (rgb(tone_hex) - rgb(base_hex)) * g[..., None]
+    Image.fromarray(out.astype("uint8")).save(dst, quality=95)
+```
 
-אין עדיין קובץ PNG של נייר אמיתי. כשסקיל צריך אותו, בונים אותו בקוד (פוליגון משונן ב-`paper`) ומסמנים אותו כזמני.
+הגוון הוא אחד מ-`duo-01` עד `duo-10`, ואותו גוון לכל היצירה. שאר הטיפולים: מעבדת התמונות, https://claude.ai/artifact/JH4nByeHdyBrxUoyzo28zU
 
-## 10. אסור
+## כשאין גישה ל-Figma
 
-- אימוג'ים.
-- ערכים, פונטים ופסי חתימה של הגרסה הקודמת.
-- צל, קו מתאר על טקסט, כרטיס תמונה ממורכז עם פינות מעוגלות, גרדיאנט צבעוני.
-- HaMakom בכל משקל שאינו 400, או לגוף טקסט.
-- שם צבע במקום קוד hex.
+בונים את אותה יצירה כ-SVG אחד לכל פורמט, ולצידו PNG להעלאה. ב-SVG כל דבר הוא שכבה נפרדת: תמונה, הצללה, לוגו, וכל שורת טקסט כ-`<text>` עם `font-family` של הפונט המותקן. גוררים את הקבצים לקנבס של Figma והם נפתחים כפריימים. שורת טקסט ממוקמת לפי הקצה השמאלי שלה, בלי `text-anchor` ובלי `direction`. אומרים במסירה שהייבוא עצמו לא נבדק.
+
+## רענון העותקים
+
+קוראים מחדש את `README.md`, `tokens.json`, `tokens.css` ו-`guides/` ממערכת העיצוב החיה, מחליפים את כל העותקים בכל הפלאגינים, מעדכנים את `VERSION` ומעלים גרסה לכל פלאגין. לא עורכים עותק ביד.
