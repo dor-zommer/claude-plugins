@@ -39,7 +39,9 @@ function foot(f, W, H, M, lines, o = {}) {
 }
 // כרטיס: שורות טקסט מלמעלה למטה, מוצמדות לתחתית. מעליהן צילום שנמס, או מילוי בגוון אחד
 // items: { chars, font, max, min, lines, lh, color, mark, gap, name }
-function card(name, W, H, c, items) {
+// photo: hash אחד, או { hash, ratio } לכל גובה: { 1080:{...}, 1350:{...}, 1920:{...} }. ratio = גובה חלקי רוחב של החיתוך. עם ratio הצילום מוצמד למעלה ולא נחתך שוב; אם הוא נגמר מעל הטקסט, הוא דועך לרקע
+function card(name, W, H, c0, items) {
+  const ph = c0.photo && typeof c0.photo === "object" ? (c0.photo[H] || c0.photo) : { hash:c0.photo }, c = { ...c0, photo:ph.hash };
   const f = open(name, W, H), story = H === 1920, M = story ? 90 : W < 700 ? 40 : 72, w = W - 2 * M;
   const photo = c.photo ? image({ hash:c.photo, x:0, y:0, w:W, h:H, name:"צילום" }) : null;
   if (photo) add(f, photo); else if (c.fill) f.fills = [{ type:"SOLID", color:hex(c.fill.bg) }];
@@ -60,7 +62,7 @@ function card(name, W, H, c, items) {
   }
   let top = T0.length ? T0[0].t.y : y, label = [];
   if (c.label) { const s = story ? 50 : 44; label = c.fill && !photo ? markStrip({ chars:c.label, font:labelFont(c.label), size:s, right:W - M, pad:14, y:top - 28 - s * 1.3, name:"תווית" }) : tag(c.label, s, W - M, top - 20 - s * 1.3, w, !items.some(i => i && i.mark)); top = label[0].y; }
-  if (photo) { photo.resize(W, Math.min(H, Math.round(top + 0.12 * H + 60))); add(f, shade(W, H, top, Math.round(H * 0.22))); for (const n of f.children.filter(n => ["לוגו", "שם", "קרדיט", "מקור"].includes(n.name))) f.appendChild(n); }
+  if (photo) { const need = Math.round(top + 0.12 * H + 60); const ph1 = ph.ratio ? Math.round(W * ph.ratio) : Math.min(H, need); photo.resize(W, ph1); add(f, shade(W, H, Math.min(top, ph1 - 70), Math.round(H * 0.22))); for (const n of f.children.filter(n => ["לוגו", "שם", "קרדיט", "מקור"].includes(n.name))) f.appendChild(n); }
   add(f, label, T0.map(r => r.t));
   return done(f, T0.map(r => r.t.characters), { sizes:T0.map(r => r.size), top:Math.round(top), story });
 }
@@ -73,7 +75,7 @@ const C = { label:null, number:"<המספר>", title:"<מה המספר אומר,
   byline:"<שם, או 'התחקיר של ..., באתר'>", credit:"<קרדיט>", photo:"<hash>", fill:null };
 for (const [W, H, n] of [[1080,1080,300],[1080,1350,360],[1080,1920,430]])
   card("number", W, H, C, [
-    { chars:C.number, max:n, min:150, lh:92, name:"מספר" },
+    { chars:C.number, max:n, min:110, lh:92, name:"מספר" },
     { chars:C.title, max:H === 1920 ? 86 : 74, min:48, lines:4, lh:112, mark:C.mark, gap:16, name:"משפט" } ]);
 ```
 
@@ -228,7 +230,7 @@ const C = { title:"<ממצא>", sub:"<מה מודדים, ובאיזו יחידה
 ## שלבים וציר זמן
 
 ```javascript
-const C = { title:"<איפה זה עומד>", steps:[["<שלב>", "done", "<הושלם>", "<מי>"], ["<שלב>", "active", "<בעבודה>", ""], ["<שלב>", "open", "<יעד 24.12>", ""]], source:null };   // done, active, waiting, urgent, open
+const C = { title:"<איפה זה עומד>", steps:[["<שלב>", "done", "<הושלם>", "<מי>"], ["<שלב>", "active", "<בעבודה>", ""], ["<שלב>", "open", "<יעד 24.12>", ""]], source:null };   // done, active, waiting, urgent, open. null: אירוע בציר זמן, ואז note הוא התאריך (חובה, לא ריק)
 const mk = (k, x, y, d) => {                         // הסימן של המצב, בנוסף לצבע ולמילה
   const c = k === "open" ? T.inkFaint : X[k];
   const svg = { open:`<circle cx="8" cy="8" r="6" fill="none" stroke="${c}" stroke-width="2"/>`, active:`<circle cx="8" cy="8" r="6" fill="none" stroke="${c}" stroke-width="2"/><path d="M8 2a6 6 0 0 1 0 12z" fill="${c}"/>`,
@@ -238,14 +240,16 @@ for (const [W, H] of [[1920,1080],[1080,1350]]) {
   const M = 72, w = W - 2 * M, f = open("steps", W, H), floor = foot(f, W, H, M, [[C.source, "מקור"]]) - 50;
   const t = text({ chars:C.title, font:headFont(C.title), size:92, color:T.ink, x:M, y:M, w, lh:110, name:"כותרת" }), size = fit(t, { max:W > H ? 92 : 72, min:44, lines:2, lh:110 }); add(f, t);
   const y0 = M + t.height + 60, n = C.steps.length;
-  C.steps.forEach(([a, k, note, who], i) => { const c = k === "open" ? T.inkFaint : X[k];
+  C.steps.forEach(([a, k, note, who], i) => { const c = !k ? X.accent : k === "open" ? T.inkFaint : X[k];
     const line = (chars, font, s, color, x, y, ww, name) => { const q = text({ chars, font, size:s, color, x, y, w:ww, lh:125, name }); add(f, q); return q; };
     if (W > H) { const cw = (w - 20 * (n - 1)) / n, x = W - M - cw - i * (cw + 20), y = y0 + (floor - y0) * 0.28;
-      add(f, rect({ x, y, w:cw, h:5, color:k === "done" ? X.done : X.edge, name:"קו שלב" }), mk(k, x + cw - 28, y + 124, 28));
-      line(a, ROLE.semi, 30, T.ink, x, y + 24, cw, "שלב"); line(note, ROLE.med, 26, c, x, y + 120, cw - 38, "מצב, טקסט"); if (who) line(who, ROLE.reg, 24, T.inkSoft, x, y + 162, cw, "מי");
+      add(f, rect({ x, y, w:cw, h:5, color:k === "done" ? X.done : X.edge, name:"קו שלב" }), k && mk(k, x + cw - 28, y + 124, 28));
+      if (!k) { line(note, ROLE.semi, 32, c, x, y + 24, cw, "תאריך"); const q = line(a, ROLE.semi, 40, T.ink, x, y + 78, cw, "אירוע"); if (who) line(who, ROLE.reg, 28, T.inkSoft, x, q.y + q.height + 14, cw, "פירוט"); }
+      else { line(a, ROLE.semi, 30, T.ink, x, y + 24, cw, "שלב"); line(note, ROLE.med, 26, c, x, y + 120, cw - 38, "מצב, טקסט"); if (who) line(who, ROLE.reg, 24, T.inkSoft, x, y + 162, cw, "מי"); }
     } else { const rh = (floor - y0) / n, y = y0 + i * rh;
-      add(f, rect({ x:M, y, w, h:2, color:X.line, name:"קו שלב" }), mk(k, M + 260, y + 20, 28));
-      line(a, ROLE.semi, 32, T.ink, M + 310, y + 14, w - 310, "שלב"); line(note, ROLE.med, 28, c, M, y + 16, 250, "מצב, טקסט"); if (who) line(who, ROLE.reg, 24, T.inkSoft, M + 310, y + 56, w - 310, "מי"); } });
+      add(f, rect({ x:M, y, w, h:2, color:X.line, name:"קו שלב" }), k && mk(k, M + 260, y + 20, 28));
+      if (!k) { line(note, ROLE.semi, 30, c, W - M - 230, y + 18, 230, "תאריך"); const q = line(a, ROLE.semi, 40, T.ink, M, y + 14, w - 260, "אירוע"); if (who) line(who, ROLE.reg, 30, T.inkSoft, M, q.y + q.height + 4, w - 260, "פירוט"); }
+      else { line(a, ROLE.semi, 32, T.ink, M + 310, y + 14, w - 310, "שלב"); line(note, ROLE.med, 28, c, M, y + 16, 250, "מצב, טקסט"); if (who) line(who, ROLE.reg, 24, T.inkSoft, M + 310, y + 56, w - 310, "מי"); } } });
   done(f, [C.title], { sizes:[size] });
 }
 ```
@@ -273,16 +277,16 @@ const C = { title:"<איך זה עובד>", cols:[[["a", "<מקור>", ""]], [["
 ## השוואת נוסחים
 
 ```javascript
-const C = { title:"<מה השווינו>", was:"<הנוסח הקודם>", now:"<הנוסח החדש>", cut:["<ביטוי שנמחק>"], added:["<ביטוי שנוסף>"], source:null };
+const C = { title:"<מה השווינו>", was:"<הנוסח הקודם>", now:"<הנוסח החדש>", cut:["<ביטוי שנמחק>"], added:["<ביטוי שנוסף>"], sides:["היה", "עכשיו"], strike:true, source:null };   // שתי אמירות של אותו גורם: sides עם התאריכים, strike:false
 for (const [W, H] of [[1600,1000],[1080,1350]]) {
   const M = 72, f = open("diff", W, H), side = W > H, floor = foot(f, W, H, M, [[C.source, "מקור"]]) - 40, gap = 70, cw = side ? (W - 2 * M - gap) / 2 : W - 2 * M;
   const t = text({ chars:C.title, font:headFont(C.title), size:56, color:T.ink, x:M, y:M, w:W - 2 * M, lh:110, name:"כותרת" }), sizes = [fit(t, { max:56, min:40, lines:2, lh:110 })]; add(f, t);
   const y0 = M + t.height + 50, half = side ? floor - y0 : (floor - y0 - gap) / 2;
-  [["היה", C.was, C.cut, X.urgent], ["עכשיו", C.now, C.added, X.done]].forEach(([k, chars, list, c], i) => {
+  [[C.sides[0], C.was, C.cut, C.strike ? X.urgent : X.accent], [C.sides[1], C.now, C.added, C.strike ? X.done : X.accent]].forEach(([k, chars, list, c], i) => {
     const x = side ? W - M - cw - i * (cw + gap) : M, y = side ? y0 : y0 + i * (half + gap);
     add(f, rect({ x, y, w:cw, h:3, color:c, name:"קו" }), text({ chars:k, font:ROLE.semi, size:28, color:c, x, y:y + 14, w:cw, name:"צד" }));
-    const b = text({ chars, font:ROLE.reg, size:38, color:T.ink, x, y:y + 64, w:cw, lh:150, name:k }); let s = 38; while (b.height > half - 64 && s > 24) b.fontSize = --s; sizes.push(b.height > half - 64 ? null : s);
-    for (const q of list) { const j = chars.indexOf(q); if (j < 0) throw new Error("לא נמצא בנוסח: " + q); b.setRangeFontName(j, j + q.length, ROLE.bold); b.setRangeFills(j, j + q.length, [{ type:"SOLID", color:hex(c) }]); b.setRangeTextDecoration(j, j + q.length, i ? "UNDERLINE" : "STRIKETHROUGH"); }
+    const b = text({ chars, font:ROLE.reg, size:C.strike ? 38 : 72, color:T.ink, x, y:y + 64, w:cw, lh:C.strike ? 150 : 132, name:k }); let s = C.strike ? 38 : 72; while (b.height > half - 64 && s > 24) b.fontSize = --s; sizes.push(b.height > half - 64 ? null : s);
+    for (const q of list) { const j = chars.indexOf(q); if (j < 0) throw new Error("לא נמצא בנוסח: " + q); b.setRangeFontName(j, j + q.length, ROLE.bold); b.setRangeFills(j, j + q.length, [{ type:"SOLID", color:hex(c) }]); if (C.strike) b.setRangeTextDecoration(j, j + q.length, i ? "UNDERLINE" : "STRIKETHROUGH"); }
     add(f, b); });
   done(f, [C.title], { sizes });
 }
