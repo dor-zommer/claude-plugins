@@ -1,0 +1,24 @@
+{
+  "_note": "דוגמת מבנה. מחליפים את כל הטקסטים, המספרים והצילום בחומר אמיתי.",
+  "kind": "bilingual",
+  "versions": [
+    {
+      "lang": "ar",
+      "label": "سجن الدامون",
+      "title": "الغرفة 11 في سجن الدامون: سريران، ست سجينات، ثلاث منهن حوامل",
+      "body": "شهادات من داخل القسم.",
+      "byline": "19.12.2026"
+    },
+    {
+      "lang": "en",
+      "label": "Damon Prison",
+      "title": "Room 11 in Damon Prison: two beds, six inmates, three of them pregnant",
+      "body": "Testimonies from inside the ward.",
+      "byline": "December 19, 2026"
+    }
+  ],
+  "sizes": [
+    "1600x900",
+    "1080x1080"
+  ]
+}
