@@ -1,6 +1,6 @@
 {
   "name": "hamakom-visuals",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "נכסי המדיה הוויזואליים של 'המקום הכי חם בגיהנום': גרפיקות כתבה (hamakom-graphic), קרוסלות אינסטגרם (hamakom-carousel), כרטיסי עדכון חי לסיפור מתגלגל (hamakom-update-card), וקופי וקישורים קצרים להפצה ברשתות (hamakom-distribute). העיצוב לפי מערכת העיצוב החיה, עם עותק שלה ב-design-system/.",
   "author": {
     "name": "Dor Zommer / Ha-Makom",
