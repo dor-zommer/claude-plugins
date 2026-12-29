@@ -1,8 +1,8 @@
 ---
 allowed-tools: Read Grep Glob Bash WebSearch WebFetch TaskCreate TaskUpdate mcp__plugin_hamakom-osint_osint-db__search_entity mcp__plugin_hamakom-osint_osint-db__entity_profile mcp__plugin_hamakom-osint_osint-db__describe_table mcp__plugin_hamakom-osint_osint-db__query_db mcp__plugin_hamakom-osint_osint-db__new_since mcp__plugin_hamakom-osint_osint-db__source_status mcp__plugin_hamakom-osint_osint-db__search_text
 name: osint-blindspot
-version: '1.3.0'
-description: איתור נקודות עיוורון בסיקור עבור דסק "המקום הכי חם בגיהנום" מעל ה-osint-db (news_headlines, כ-300 אלף כותרות מ-96 כלי תקשורת ב-15 מגזרים). מה עולה בתקשורת הערבית, החרדית, הדתי-לאומית, המקומית והזרה ולא מגיע למיינסטרים העברי - ומה מכל אלה לא סוקר אצלנו. רוב הכותרות שאינן בעברית מתורגמות לעברית (headline_he). כולל השוואה מול הודעות הדוברות הרשמיות (police_announcements, idf_spokesman) לזיהוי פער בין הגרסה הרשמית לדיווח בשטח. הפעל כשדור כותב "מה פספסנו", "בליינדספוט", "מה בתקשורת הערבית", "מה החרדים מדווחים", "מה לא סוקר", "מה עולה בזרה ולא כאן", "פערי סיקור", "מה מדווח בשטח מול הדובר". כל פריט הוא ליד לבדיקה מול המקור, לא ממצא מאומת. לבדיקה אם כבר כתבנו על נושא ראה osint-archive-check.
+version: '1.4.0'
+description: איתור נקודות עיוורון בסיקור עבור דסק "המקום הכי חם בגיהנום" מעל ה-osint-db (news_headlines, כ-300 אלף כותרות מ-96 כלי תקשורת ב-15 מגזרים). מה עולה בתקשורת הערבית, החרדית, הדתי-לאומית, המקומית והזרה ולא מגיע למיינסטרים העברי - ומה מכל אלה לא סוקר אצלנו. כותרות שאינן בעברית מחפשים בשפת המקור ומתרגמים בשיחה; התרגום במאגר (headline_he) חלקי. כולל השוואה מול הודעות הדוברות הרשמיות (police_announcements, idf_spokesman) לזיהוי פער בין הגרסה הרשמית לדיווח בשטח. הפעל כשמבקשים "מה פספסנו", "בליינדספוט", "מה בתקשורת הערבית", "מה החרדים מדווחים", "מה לא סוקר", "מה עולה בזרה ולא כאן", "פערי סיקור", "מה מדווח בשטח מול הדובר". כל פריט הוא ליד לבדיקה מול המקור, לא ממצא מאומת. לבדיקה אם כבר כתבנו על נושא ראה osint-archive-check.
 ---
 
 # osint-blindspot - פערי סיקור
@@ -25,10 +25,10 @@ description: איתור נקודות עיוורון בסיקור עבור דסק
 
 | שדה | מה בו |
 |---|---|
-| `sector` | 15 מגזרים: `arabic` (56,946), `foreign` (52,021), `arab_regional` (37,277), `dati_leumi` (33,827), `mainstream` (30,223), `haredi` (14,556), `palestinian` (13,950), `russian` (13,771), `mainstream_en` (8,643), `agency` (8,351), `arab_il` (5,309), `independent` (5,147), `local` (3,276), `alternative` (1,208), `gendered` (44), ועוד 16,132 שורות עם `sector` NULL |
-| `category` | `mainstream` (46,355) או `osint` (כל השאר). **המיינסטרים העברי מפוצל:** `sector = 'mainstream'` (30,223) ועוד `sector IS NULL` (16,132), ושניהם עם `category = 'mainstream'`. לכן מסננים מיינסטרים לפי `category = 'mainstream'`, לא לפי `sector` |
+| `sector` | 15 מגזרים: `arabic` (56,946), `foreign` (52,021), `arab_regional` (37,277), `dati_leumi` (33,827), `mainstream` (30,223), `haredi` (14,556), `palestinian` (13,950), `russian` (13,771), `mainstream_en` (8,643), `agency` (8,351), `arab_il` (5,309), `independent` (5,147), `local` (3,276), `alternative` (1,208), `gendered` (44) (נמדד 20.11.2026; מאז 13.12.2026 אין שורות עם `sector` ריק) |
+| `category` | `mainstream` (בדיוק השורות של `sector = 'mainstream'`) או `osint` (כל השאר). המיינסטרים אוחד: אין עוד שורות עם `sector` ריק (נמדד 13.12.2026). אפשר לסנן לפי `sector = 'mainstream'` או לפי `category`, והתוצאה זהה |
 | `mainstream_en` | Jerusalem Post, Times of Israel, Ynet English. **רשום תחת `category = 'osint'`**, כלומר "אין שורה במיינסטרים" אינו כולל אותם. אם נושא מופיע רק שם, ציין זאת בנפרד |
-| `headline_he` | תרגום לעברית - קיים לכ-85% מהכותרות במגזרים שאינם בעברית (`arabic`, `foreign`, `arab_regional`, `palestinian`, `russian`, `mainstream_en`, `agency`, `arab_il`), ו-0% במגזרים העבריים, שבהם `headline` עצמו בעברית |
+| `headline_he` | תרגום מכונה לעברית, שנכתב במאגר ברקע. **אין להסתמך עליו:** הוא חסר לתקופות ארוכות כשהתרגום נעצר (בשבעת הימים שעד 13.12.2026 היה קיים ל-43 מתוך 13,489 כותרות לא-עבריות). במגזרים העבריים הוא תמיד ריק, כי `headline` עצמו בעברית. ראו "חיפוש בשפת המקור" למטה |
 | `outlet` | 96 כלים. במיינסטרים: ישראל היום, Maariv, Ynet, Haaretz, ביזפורטל, ערוץ 14, כאן 11, חדשות 13, TheMarker, Walla, כלכליסט, Globes, N12. בשוליים: אל-ג'זירה, שהאב, אל-קודס, פלסטין אונליין, Le Monde, Guardian, סרוגים, כיפה, ערוץ 7, JDN, כיכר השבת, זמן ישראל, שיחה מקומית, העין השביעית ועוד |
 | `pub_iso` | טקסט ISO עם שעה (`2026-11-20T17:32:25+00:00`), מאונדקס. זו עמודת הזמן. משווים מול `to_char(CURRENT_DATE - N,'YYYY-MM-DD')` |
 | `headline`, `headline_he` | עם אינדקס טריגרם, ולכן `LIKE '%מונח%'` עליהם מהיר |
@@ -69,6 +69,36 @@ ORDER BY n DESC
 (`string_agg`, לא `GROUP_CONCAT`: המאגר הוא Postgres. השרת מתרגם `GROUP_CONCAT` פשוט, אבל `string_agg` עובד בכל מסלול.)
 
 **הליד:** נושא שמופיע ב-`osint` בכמה מגזרים ואין לו אף שורה עם `category = 'mainstream'`. זה אומר שהוא דווח בשוליים ולא חצה. בדוק למה. אם הוא מופיע רק ב-`mainstream_en`, הוא חצה לאנגלית ולא לעברית - גם זה פער, אבל אחר.
+
+### חיפוש בשפת המקור
+
+הכותרות במגזרים `arabic`, `palestinian`, `arab_il`, `arab_regional`, `foreign`, `agency`, `russian` ו-`mainstream_en` כתובות בשפת המקור. חיפוש מונח בעברית על `headline` או `headline_he` מחזיר שם אפס כשהתרגום במאגר חסר, וזה נראה כמו "לא סוקר". מדידה (13.12.2026, שלושה ימים): "עזה" בעברית החזיר 0 כותרות בארבעת המגזרים הערביים; `غزة` החזיר 341.
+
+לכן כל חיפוש נושא רץ גם בשפת המקור, באותה שאילתה:
+
+```sql
+SELECT sector, outlet, substr(pub_iso,1,10) d, headline, summary, url
+FROM news_headlines
+WHERE (headline LIKE '%חאן יונס%' OR headline LIKE '%خان يونس%' OR headline ILIKE '%Khan Yunis%' OR headline ILIKE '%Khan Younis%')
+  AND pub_iso >= to_char(CURRENT_DATE - 14,'YYYY-MM-DD')
+ORDER BY pub_iso DESC
+LIMIT 60
+```
+
+- **כתוב את המונח בכל שפה רלוונטית,** כולל תעתיקים נפוצים (Khan Yunis / Khan Younis), ושמות כפי שהם נכתבים בעיתונות הערבית (למשל שם יישוב בגדה בכתיב הערבי שלו).
+- **תרגם בעצמך** את הכותרת ואת `summary` של מה שנמצא, וסמן "תרגום מ[שפה], [שם העיתון]". תרגום אינו ציטוט.
+- **מינוח:** בתרגום מערבית לעברית משתמשים במינוח שקהל ישראלי יכול לקבל: "חיילי צה"ל" ולא "חיילי הכיבוש", "אנשי חמאס" ולא "אנשי ההתנגדות". הטענה נשארת טענת המקור ומיוחסת לו.
+- **סיפורים ולא כותרות:** `news_stories` מקבצת כותרות קרובות לסיפור אחד, עם המגזרים ומי פרסם ראשון בכל מגזר (`first_by_sector`). הקיבוץ אינו חוצה שפות, ולכן אותו אירוע בערבית ובעברית מופיע כשני סיפורים. סיפור שעלה בכמה עיתונים ערביים ואין לו סיפור מקביל בעברית הוא המועמד לבליינדספוט:
+
+```sql
+SELECT s.title, s.n_outlets, s.sectors::text, s.first_by_sector::text, s.first_at, h.url, h.summary
+FROM news_stories s JOIN news_headlines h ON h.id = s.first_headline_id
+WHERE s.last_at >= now() - interval '3 days'
+  AND s.sectors ?| array['arabic','palestinian','arab_il','arab_regional']
+  AND NOT (s.sectors ?| array['mainstream','dati_leumi','haredi','local','independent','alternative'])
+ORDER BY s.n_outlets DESC
+LIMIT 60
+```
 
 חפש בכמה ניסוחים - בעברית, ובמונח שיופיע בתרגום מערבית (שם מקום, שם אדם).
 
@@ -130,9 +160,7 @@ ORDER BY pub_date DESC LIMIT 15
 | `function date(unknown, unknown) does not exist` | `date('now','-N days')` הוא SQLite, ומחוץ לשרת אין לו תרגום. השתמש ב-`to_char(CURRENT_DATE - N,'YYYY-MM-DD')` |
 | `function group_concat does not exist` | מחוץ לשרת אין תרגום מ-SQLite. Postgres: `string_agg(DISTINCT outlet, ', ')` |
 | `operator does not exist: text >= date` | `pub_iso` / `pub_date` הם טקסט. השווה מול `to_char(...)`, לא מול `CURRENT_DATE` |
-| `headline_he` ריק | צפוי בכל המגזרים העבריים, ובכ-15% מהשאר. השתמש ב-`COALESCE(headline_he, headline)` |
-| `sector` הוא NULL | אלה שורות מיינסטרים (`category = 'mainstream'`). זה לא חסר דאטה |
-| סינון `sector = 'mainstream'` מפספס כלים | המיינסטרים מפוצל. סנן `category = 'mainstream'` |
+| `headline_he` ריק | צפוי, גם במגזרים הלא-עבריים. חפש בשפת המקור ותרגם בעצמך (ראו "חיפוש בשפת המקור") |
 | החיפוש לא מצא נושא שאתה יודע שדווח | הטבלה מחזיקה כותרות בלבד; המונח יכול להיות בגוף ולא בכותרת. נסה שם מקום, שם אדם, וניסוח מהתרגום |
 | אין כותרות מהיום | בדוק ב-`scrape_runs` (`source = 'news_rss_scraper'`) שהמקור רץ, לפני "אין" |
 | `multi_source` תמיד 0 | לא בשימוש. התעלם |
