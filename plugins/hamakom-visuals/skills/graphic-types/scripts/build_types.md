@@ -51,17 +51,18 @@ function pieces(i, x, w, ink) {
   const at = i.chars.indexOf(i.mark), lh = i.lh || 106, font = i.font || headFont(i.chars);
   if (at < 0 || i.chars.indexOf(i.mark, at + 1) >= 0) throw new Error("הביטוי להדגשה לא נמצא, או מופיע יותר מפעם אחת");
   let p = 0; const words = i.chars.split(/\s+/).map(v => { const a = i.chars.indexOf(v, p); p = a + v.length; return [v, a < at + i.mark.length && p > at]; });
-  const says = l => l.map(v => v[0]).join(" ");
+  const says = l => l.map(v => v[0]).join(" "), hotFont = i.markFont || font;
+  const runs = row => { const o = []; for (const v of row) { const last = o[o.length - 1]; if (last && last.hot === v[1]) last.w.push(v); else o.push({ hot:v[1], w:[v] }); } return o; };
+  const gapOf = s => lineOf("א א", font, s) - lineOf("אא", font, s), wide = (row, s) => runs(row).reduce((a, q, k) => a + lineOf(says(q.w), q.hot ? hotFont : font, s) + (k ? gapOf(s) : 0), 0);
   for (let s = i.max; s >= (i.min || i.max); s -= 2) {
     const rows = [[]];
-    for (const v of words) { const last = rows[rows.length - 1]; if (last.length && lineOf(says([...last, v]), font, s) > w) rows.push([v]); else last.push(v); }
-    if (rows.length > (i.lines || 1) || longest(i.chars, font, s) > w) continue;
+    for (const v of words) { const last = rows[rows.length - 1]; if (last.length && wide([...last, v], s) > w) rows.push([v]); else last.push(v); }
+    if (rows.length > (i.lines || 1) || longest(i.chars, hotFont, s) > w) continue;
     const step = s * lh / 100, pad = Math.round(s * 0.1), bands = [], texts = [];
-    rows.forEach((row, k) => { let from = 0;
-      while (from < row.length) { let to = from; while (to < row.length && row[to][1] === row[from][1]) to++;
-        const chars = says(row.slice(from, to)), ww = lineOf(chars, font, s), right = x + w - (from ? lineOf(says(row.slice(0, to)), font, s) - ww : 0), hot = row[from][1];
-        if (hot) bands.push([rect({ x:right - ww - pad, y:0, w:ww + 2 * pad, h:step * 0.92, color:MARKER, name:"פס הדגשה" }), k * step + step * 0.05]);
-        texts.push([text({ chars, font, size:s, color:hot ? ON_MARKER : ink, x:right - ww - 20, y:0, w:ww + 20, lh, name:hot ? "הדגשה" : i.name }), k * step]); from = to; } });
+    rows.forEach((row, k) => { let right = x + w;
+      for (const q of runs(row)) { const chars = says(q.w), ft = q.hot ? hotFont : font, ww = lineOf(chars, ft, s);
+        if (q.hot) bands.push([rect({ x:right - ww - pad, y:0, w:ww + 2 * pad, h:step * 0.92, color:MARKER, name:"פס הדגשה" }), k * step + step * 0.05]);
+        texts.push([text({ chars, font:ft, size:s, color:q.hot ? ON_MARKER : ink, x:right - ww - 20, y:0, w:ww + 20, lh, name:q.hot ? "הדגשה" : i.name }), k * step]); right -= ww + gapOf(s); } });
     const all = [...bands, ...texts];
     return { size:s, height:Math.round(step * rows.length), nodes:all.map(n => n[0]), place(y) { for (const [n, dy] of all) n.y = y + dy; } };
   }
@@ -139,10 +140,13 @@ for (const [W, H, n] of [[1080,1080,300],[1080,1350,360],[1080,1920,430]])
 
 ## ציטוט
 
-שבע גרסאות מאותה תבנית. בוחרים לפי מי אמר ומה יש ביד, ולא חוזרים על אותה גרסה בשתי גרפיקות של אותה כתבה:
+**ברירת המחדל היא טקסט רץ:** הציטוט כפסקה, Graphik רגיל, המילים החשובות מודגשות במקומן (בבולד וב-#F3EF0C, או על פס #F3EF0C כשהרקע בהיר או צבעוני), והלוגו קטן בתחתית. זה מה שמתכוונים אליו כשמבקשים "כרטיס ציטוט" בלי לפרט.
+
+שמונה גרסאות מאותה תבנית. בוחרים לפי מי אמר ומה יש ביד, ולא חוזרים על אותה גרסה בשתי גרפיקות של אותה כתבה:
 
 | גרסה | מתי | מה משנים ב-`C` |
 |---|---|---|
+| **טקסט רץ** | ברירת המחדל. גם לפסקה מתוך כתבה או מסמך, עד בערך 160 תווים | `run:true`, `mark`. עובד על רקע כהה, על נייר ועם `fill` |
 | צילום שנמס למטה | יש צילום של הדובר/ת או של המקום | `photo`, `credit`, `mark` |
 | צילום לצד | צילום אנכי, ציטוט קצר | כמו למעלה, ו-`layout:"side"` |
 | פס נייר על צילום | סדרה, ארכיון, רגע טעון | `layout:"strip"`, ציטוט עד 4 שורות |
@@ -152,15 +156,15 @@ for (const [W, H, n] of [[1080,1080,300],[1080,1350,360],[1080,1920,430]])
 | על נייר | מסמך, מגזין, ארכיון | ערכת `campaign-paper`, `mark` |
 
 ```javascript
-const C = { layout:null, label:null, section:null, quote:"<הציטוט, מילה במילה>", mark:"<הלב של הציטוט, או null>", speaker:"<שם ותפקיד>", by:false,
+const C = { run:true, layout:null, label:null, section:null, quote:"<הציטוט, מילה במילה>", mark:"<הלב של הציטוט, או null>", speaker:"<שם ותפקיד>", by:false,
   byline:null, credit:null, photo:null, fill:null };
 for (const [W, H] of [[1080,1080],[1080,1350],[1080,1920]])
   card("quote", W, H, C, [
-    { chars:C.quote, font:ROLE.bold, max:C.layout === "side" ? 72 : C.layout === "strip" ? 76 : 92, min:44, lines:C.layout === "strip" ? 5 : 8, lh:C.layout === "strip" ? 118 : 116, mark:C.mark, name:"ציטוט" },
-    { chars:C.speaker, font:C.by ? ROLE.bold : ROLE.semi, max:C.by ? 42 : C.section ? 32 : 36, min:28, lines:2, lh:130, gap:28, color:C.section && !C.by ? T.inkSoft : null, name:"דובר/ת" } ]);
+    { chars:C.quote, font:C.run ? ROLE.reg : ROLE.bold, markFont:C.run ? ROLE.bold : null, max:C.run ? 84 : C.layout === "side" ? 72 : C.layout === "strip" ? 76 : 92, min:44, lines:C.run ? 9 : C.layout === "strip" ? 5 : 8, lh:C.run ? 138 : C.layout === "strip" ? 118 : 116, mark:C.mark, name:"ציטוט" },
+    { chars:C.speaker, font:C.by ? ROLE.bold : C.run ? ROLE.reg : ROLE.semi, max:C.by ? 42 : C.section ? 32 : 36, min:28, lines:2, lh:130, gap:28, color:(C.section || C.run) && !C.by && !C.fill ? T.inkSoft : null, name:"דובר/ת" } ]);
 ```
 
-ההדגשה עובדת בכל הגרסאות: על רקע כהה המילים עצמן ב-#F3EF0C, ועל נייר, מילוי או פס נייר מאחוריהן פס #F3EF0C בתוך השורה. ביטוי של שתיים עד חמש מילים נראה הכי טוב. הציטוט ב-Graphik בבולד, בלי סריף.
+ההדגשה עובדת בכל הגרסאות: על רקע כהה המילים עצמן ב-#F3EF0C, ועל נייר, מילוי או פס נייר מאחוריהן פס #F3EF0C בתוך השורה. ביטוי של שתיים עד חמש מילים נראה הכי טוב. הציטוט ב-Graphik, רגיל בטקסט רץ ובולד בשאר הגרסאות, בלי סריף.
 
 חיתוך הצילום לפי הגרסה: **לצד** בערך 605x1350, הפנים בשליש השמאלי של הפריים. **פס נייר** ביחס הפריים, הפנים ב-40 האחוזים העליונים. בשתיהן חיתוך נפרד לכל גודל: `photo:{ 1080:{ hash }, 1350:{ hash }, 1920:{ hash } }`.
 
@@ -216,6 +220,23 @@ const C = { kind:"share", title:"<כותרת>", strip:"<השורה האחרונ�
   }
   if (!wide) { let y = H - M;
     for (const [c, s, k, n] of [[C.credit, 17, T.inkFaint, "קרדיט"], [C.byline, 26, T.inkSoft, "שם"]]) if (c) { const q = text({ chars:c, font:ROLE.reg, size:s, color:k, x:x0 + lw + 20, y:0, w:w - lw - 20, name:n }); q.y = y - q.height; y = q.y - 4; add(f, q); } }
+  done(f, [C.title], { sizes:[size] });
+}
+```
+
+**באנר צר** (1200x120, 600x170), לראש האתר, לסוף ניוזלטר ולטלפון: משפט אחד וכפתור, בלי צילום. התוכן והקישור נקבעים לפי הכתבה שלידה.
+
+```javascript
+const C = { title:"<משפט אחד>", cta:"<פועל>", fill:null };
+for (const [W, H] of [[1200,120],[600,170]]) {
+  const f = open("slim", W, H), M = 24, wide = W > 700, lw = wide ? 112 : 100, lh = Math.round(lw / LOGO_AR);
+  if (C.fill) f.fills = [{ type:"SOLID", color:hex(C.fill.bg) }];
+  const b = text({ chars:C.cta, font:ROLE.semi, size:24, color:"#FFFFFF", x:0, y:0, w:300, name:"כפתור, טקסט" }); b.textAutoResize = "WIDTH_AND_HEIGHT";
+  const bw = b.width + 52, bh = b.height + 24, bx = wide ? M + lw + 32 : W - M - bw, by = wide ? Math.round((H - bh) / 2) : H - M - bh;
+  const box = rect({ x:bx, y:by, w:bw, h:bh, color:"#5E7344", name:"כפתור" }); box.cornerRadius = 4; b.x = bx + 26; b.y = by + 12;
+  const x = wide ? bx + bw + 32 : M, w = W - M - x, t = text({ chars:C.title, font:ROLE.bold, size:40, color:C.fill ? C.fill.ink : T.ink, x, y:0, w, lh:115, name:"משפט" });
+  const size = fit(t, { max:wide ? 40 : 28, min:22, lines:2, lh:115 }); t.y = wide ? Math.round((H - t.height) / 2) : 16;
+  add(f, logo(lw, M, wide ? Math.round((H - lh) / 2) : H - M - lh), box, b, t);
   done(f, [C.title], { sizes:[size] });
 }
 ```
