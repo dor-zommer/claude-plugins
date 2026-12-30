@@ -28,43 +28,99 @@ function tag(chars, size, right, y, W, loud) {
 // שורה תחתונה: לוגו משמאל, שם וקרדיט מימין. מחזירה את הגובה שבו היא מתחילה
 function foot(f, W, H, M, lines, o = {}) {
   const story = H === 1920, bottom = story ? H - 340 : H - M, lw = o.logo || (story ? 235 : 160), lh = Math.round(lw / LOGO_AR);
-  add(f, logo(lw, M, bottom - lh));
+  const x0 = o.x ?? M; add(f, logo(lw, x0, bottom - lh));
   let y = bottom;
   for (const [chars, kind] of lines.filter(l => l[0]).reverse()) {
     const main = kind === "שם";
-    const t = text({ chars, font:main ? ROLE.semi : ROLE.reg, size:main ? (o.main || 30) : (o.small || 22), color:o.ink || (main ? T.inkSoft : T.inkFaint), x:M + lw + 32, y:0, w:W - 2 * M - lw - 32, name:kind });
+    const t = text({ chars, font:main ? ROLE.semi : ROLE.reg, size:main ? (o.main || 30) : (o.small || 22), color:o.ink || (main ? T.inkSoft : T.inkFaint), x:x0 + lw + 32, y:0, w:W - M - x0 - lw - 32, name:kind });
     t.y = y - t.height; y = t.y - 8; add(f, t);
   }
   return Math.min(y, bottom - lh);
 }
-// כרטיס: שורות טקסט מלמעלה למטה, מוצמדות לתחתית. מעליהן צילום שנמס, או מילוי בגוון אחד
+// כרטיס: שורות טקסט, ומאחוריהן אחד מחמישה רקעים
+// c.layout: "melt" צילום למעלה שנמס למטה (ברירת המחדל עם photo) · "side" צילום משמאל שנמס לצד · "strip" צילום מלא והטקסט על פס נייר קרוע
+//           "under" צילום בתחתית וטקסט מעליו. בלי photo: הרקע של הערכה, או fill בגוון duo-NN אחד
+// c.section: "opinion" | "investigations" | hex. התווית בצבע המדור עם פס קצר, וההדגשה נשארת פנויה לביטוי
 // items: { chars, font, max, min, lines, lh, color, mark, gap, name }
 // photo: hash אחד, או { hash, ratio } לכל גובה: { 1080:{...}, 1350:{...}, 1920:{...} }. ratio = גובה חלקי רוחב של החיתוך. עם ratio הצילום מוצמד למעלה ולא נחתך שוב; אם הוא נגמר מעל הטקסט, הוא דועך לרקע
+const SECTION = { opinion:T.dark ? "#A98CC0" : "#5E4476", investigations:T.dark ? "#83A25D" : "#4F5E38" };
+// הדגשה כשאי אפשר לצבוע את המילים (נייר, מילוי): השורות נפרסות במדידה, ומאחורי הביטוי פס #F3EF0C באמצע השורה
+function lineOf(chars, font, size) { const t = text({ chars, font, size, color:"#141413", x:0, y:0, w:1000, name:"מדידה" }); t.textAutoResize = "WIDTH_AND_HEIGHT"; const w = t.width; t.remove(); return w; }
+const longest = (chars, font, size) => Math.max(...chars.split(/\s+/).map(v => lineOf(v, font, size)));
+function pieces(i, x, w, ink) {
+  const at = i.chars.indexOf(i.mark), lh = i.lh || 106, font = i.font || headFont(i.chars);
+  if (at < 0 || i.chars.indexOf(i.mark, at + 1) >= 0) throw new Error("הביטוי להדגשה לא נמצא, או מופיע יותר מפעם אחת");
+  let p = 0; const words = i.chars.split(/\s+/).map(v => { const a = i.chars.indexOf(v, p); p = a + v.length; return [v, a < at + i.mark.length && p > at]; });
+  const says = l => l.map(v => v[0]).join(" ");
+  for (let s = i.max; s >= (i.min || i.max); s -= 2) {
+    const rows = [[]];
+    for (const v of words) { const last = rows[rows.length - 1]; if (last.length && lineOf(says([...last, v]), font, s) > w) rows.push([v]); else last.push(v); }
+    if (rows.length > (i.lines || 1) || longest(i.chars, font, s) > w) continue;
+    const step = s * lh / 100, pad = Math.round(s * 0.1), bands = [], texts = [];
+    rows.forEach((row, k) => { let from = 0;
+      while (from < row.length) { let to = from; while (to < row.length && row[to][1] === row[from][1]) to++;
+        const chars = says(row.slice(from, to)), ww = lineOf(chars, font, s), right = x + w - (from ? lineOf(says(row.slice(0, to)), font, s) - ww : 0), hot = row[from][1];
+        if (hot) bands.push([rect({ x:right - ww - pad, y:0, w:ww + 2 * pad, h:step * 0.92, color:MARKER, name:"פס הדגשה" }), k * step + step * 0.05]);
+        texts.push([text({ chars, font, size:s, color:hot ? ON_MARKER : ink, x:right - ww - 20, y:0, w:ww + 20, lh, name:hot ? "הדגשה" : i.name }), k * step]); from = to; } });
+    const all = [...bands, ...texts];
+    return { size:s, height:Math.round(step * rows.length), nodes:all.map(n => n[0]), place(y) { for (const [n, dy] of all) n.y = y + dy; } };
+  }
+  return { size:null, height:0, nodes:[], place() {} };
+}
+function sideShade(W, H, from, to) {                 // נמס לצד: שקוף ב-from, אטום ב-to, מימין והלאה הרקע
+  const c = hex(T.bg);
+  return rect({ x:0, y:0, w:W, h:H, name:"הצללה", fills:[{ type:"GRADIENT_LINEAR", gradientTransform:[[1,0,0],[0,1,0]], gradientStops:[{ position:0, color:{...c,a:0} }, { position:from / W, color:{...c,a:0} }, { position:to / W, color:{...c,a:1} }, { position:1, color:{...c,a:1} }] }] });
+}
+function tornStrip(W, y, h) {                        // פס נייר #F3EFE9, קצה קרוע ורשת נקודות
+  const H = h + 24, up = [], down = []; let d = "";
+  for (let x = 0, k = 0; x <= W + 24; x += 18, k++) { const j = 5 * Math.sin(k * 1.7) + 4 * Math.sin(k * 0.61 + 1) + 3 * Math.sin(k * 3.1); up.push(`${x},${(12 + j).toFixed(1)}`); down.unshift(`${x},${(H - 12 - j * 0.8).toFixed(1)}`); }
+  for (let yy = 30; yy < H - 26; yy += 10) for (let x = 6; x < W; x += 10) d += `M${x} ${yy}h2v2h-2z`;
+  const n = figma.createNodeFromSvg(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polygon points="${up.concat(down).join(" ")}" fill="#F3EFE9"/><path d="${d}" fill="#141413" fill-opacity="0.1"/></svg>`);
+  n.resize(W, H); n.x = 0; n.y = y - 12; n.name = "פס נייר"; return n;
+}
 function card(name, W, H, c0, items) {
   const ph = c0.photo && typeof c0.photo === "object" ? (c0.photo[H] || c0.photo) : { hash:c0.photo }, c = { ...c0, photo:ph.hash };
-  const f = open(name, W, H), story = H === 1920, M = story ? 90 : W < 700 ? 40 : 72, w = W - 2 * M;
-  const photo = c.photo ? image({ hash:c.photo, x:0, y:0, w:W, h:H, name:"צילום" }) : null;
+  const f = open(name, W, H), story = H === 1920, M = story ? 90 : W < 700 ? 40 : 72;
+  const mode = c.photo ? c.layout || "melt" : "plain", side = mode === "side", strip = mode === "strip", under = mode === "under";
+  const x = side ? Math.round(W * 0.46) : M, w = W - M - x, paper = strip || (!T.dark && !c.fill);
+  const photo = c.photo ? image({ hash:c.photo, x:0, y:0, w:side ? Math.round(W * 0.56) : W, h:H, name:"צילום" }) : null;
   if (photo) add(f, photo); else if (c.fill) f.fills = [{ type:"SOLID", color:hex(c.fill.bg) }];
-  const inkOn = c.fill && !photo ? c.fill.ink : null;
-  const floor = c.noFoot ? H - M : foot(f, W, H, M, [[c.byline, "שם"], [c.credit, "קרדיט"], [c.source, "מקור"]], { ink:inkOn }) - 36;
+  const inkOn = c.fill && !photo ? c.fill.ink : strip ? "#141413" : null, split = !!inkOn || !T.dark;
+  if (side) add(f, sideShade(W, H, Math.round(W * 0.24), Math.round(W * 0.45)));
+  const feet = f.children.length;
+  let floor = H - M;
+  if (!c.noFoot) floor = foot(f, W, H, M, [[c.byline, "שם"], [c.credit, "קרדיט"], [c.source, "מקור"]], { ink:strip ? null : inkOn, x }) - 36;
+  const footNodes = f.children.slice(feet);
   const T0 = items.filter(i => i && i.chars).map(i => {
-    const t = text({ chars:i.chars, font:i.font || headFont(i.chars), size:i.max, color:inkOn || i.color || T.ink, x:M, y:0, w, lh:i.lh || 106, name:i.name });
-    return { i, t, size:fit(t, { max:i.max, min:i.min || i.max, lines:i.lines || 1, lh:i.lh || 106 }) };
+    if (i.mark && split) return { i, chars:i.chars, ...pieces(i, x, w, inkOn || i.color || T.ink) };
+    const t = text({ chars:i.chars, font:i.font || headFont(i.chars), size:i.max, color:strip && i.color ? "#5C594F" : inkOn || i.color || T.ink, x, y:0, w, lh:i.lh || 106, name:i.name });
+    const font = i.font || headFont(i.chars), wide = longest(i.chars, font, 100) / 100, most = Math.min(i.max, Math.floor(w / wide / 2) * 2);   // המילה הארוכה נכנסת בשורה
+    const size = most < (i.min || i.max) ? null : fit(t, { max:most, min:i.min || i.max, lines:i.lines || 1, lh:i.lh || 106 });
+    if (i.mark) markWords(t, i.mark, ROLE.bold.family === t.fontName?.family ? ROLE.bold : null);
+    return { i, chars:t.characters, size, height:t.height, nodes:[t], place(y) { t.y = y; } };
   });
-  let y = floor;
-  if (!photo && !c.noFoot) {                         // בלי צילום: הגוש באמצע השטח הפנוי
-    const sum = T0.reduce((a, r) => a + r.t.height + (r.i.gap ?? 24), 0) + (c.label ? 80 : 0), roof = story ? 250 : M;
-    y = floor - Math.max(0, (floor - roof - sum) / 2);
+  const LS = story ? 50 : 44, loud = !items.some(i => i && i.mark) && !c.section, lab = c.label ? LS * 1.3 + (c.section ? 34 : 28) : 0;
+  const sum = T0.reduce((a, r, k) => a + r.height + (k ? r.i.gap ?? 24 : 0), 0) + lab, roof = story ? 270 : M;
+  let top;                                           // ראש הגוש, כולל התווית
+  if (strip) top = Math.max(roof + 40, Math.min(floor - sum - 70, Math.round(H * 0.5)));
+  else if (under) top = roof + (story ? 0 : 6);
+  else if (mode === "plain" || side) top = c.noFoot && !side ? floor - sum : floor - sum - Math.max(0, ((side && c.noFoot ? H - M : floor) - roof - sum) / 2);
+  else top = floor - sum;
+  let y = top + lab;
+  T0.forEach((r, k) => { if (k) y += r.i.gap ?? 24; r.place(Math.round(y)); y += r.height; });
+  let label = [];
+  if (c.label) {
+    const o = { chars:c.label, font:labelFont(c.label), size:LS, y:top, name:"תווית" };
+    if (c.section) label = [text({ ...o, color:inkOn && !strip ? inkOn : strip ? { opinion:"#5E4476", investigations:"#4F5E38" }[c.section] || c.section : SECTION[c.section] || c.section, x, w }), rect({ x:W - M - 76, y:top + LS * 1.3 + 4, w:76, h:6, color:inkOn && !strip ? inkOn : strip ? { opinion:"#5E4476", investigations:"#4F5E38" }[c.section] || c.section : SECTION[c.section] || c.section, name:"פס מדור" })];
+    else if (loud && (inkOn || !T.dark)) label = markStrip({ ...o, right:W - M + 14, pad:14 });
+    else label = [text({ ...o, color:loud ? MARKER : inkOn && !strip ? inkOn : strip ? "#5C594F" : T.inkSoft, x, w })];
   }
-  for (const r of [...T0].reverse()) {
-    r.t.y = y - r.t.height; y = r.t.y - (r.i.gap ?? 24);
-    if (r.i.mark && !inkOn) markWords(r.t, r.i.mark, ROLE.bold.family === r.t.fontName?.family ? ROLE.bold : null);
-  }
-  let top = T0.length ? T0[0].t.y : y, label = [];
-  if (c.label) { const s = story ? 50 : 44; label = c.fill && !photo ? markStrip({ chars:c.label, font:labelFont(c.label), size:s, right:W - M, pad:14, y:top - 28 - s * 1.3, name:"תווית" }) : tag(c.label, s, W - M, top - 20 - s * 1.3, w, !items.some(i => i && i.mark)); top = label[0].y; }
-  if (photo) { const need = Math.round(top + 0.12 * H + 60); const ph1 = ph.ratio ? Math.round(W * ph.ratio) : Math.min(H, need); photo.resize(W, ph1); add(f, shade(W, H, Math.min(top, ph1 - 70), Math.round(H * 0.22))); for (const n of f.children.filter(n => ["לוגו", "שם", "קרדיט", "מקור"].includes(n.name))) f.appendChild(n); }
-  add(f, label, T0.map(r => r.t));
-  return done(f, T0.map(r => r.t.characters), { sizes:T0.map(r => r.size), top:Math.round(top), story });
+  if (mode === "melt") { const need = Math.round(top + 0.12 * H + 60), ph1 = ph.ratio ? Math.round(W * ph.ratio) : Math.min(H, need); photo.resize(W, ph1); add(f, shade(W, H, Math.min(top, ph1 - 70), Math.round(H * 0.22))); }
+  if (strip) { add(f, shade(W, H, Math.round(top + sum + 60), 50)); add(f, tornStrip(W, Math.round(top - 48), Math.round(sum + 96))); }
+  if (under) { const y0 = Math.round(y + 40), end = c.noFoot ? H : Math.round(floor + 10); photo.y = y0; photo.resize(W, Math.max(60, end - y0)); }
+  for (const n of footNodes) f.appendChild(n);
+  add(f, label, T0.flatMap(r => r.nodes));
+  return done(f, T0.map(r => r.chars), { sizes:T0.map(r => r.size), top:Math.round(top), story });
 }
 ```
 
@@ -72,48 +128,68 @@ function card(name, W, H, c0, items) {
 
 ```javascript
 const C = { label:null, number:"<המספר>", title:"<מה המספר אומר, במשפט>", mark:"<ביטוי מתוך המשפט, או null>",
-  byline:"<שם, או 'התחקיר של ..., באתר'>", credit:"<קרדיט>", photo:"<hash>", fill:null };
+  layout:null, byline:"<שם, או 'התחקיר של ..., באתר'>", credit:"<קרדיט>", photo:"<hash>", fill:null };
 for (const [W, H, n] of [[1080,1080,300],[1080,1350,360],[1080,1920,430]])
   card("number", W, H, C, [
-    { chars:C.number, max:n, min:110, lh:92, name:"מספר" },
-    { chars:C.title, max:H === 1920 ? 86 : 74, min:48, lines:4, lh:112, mark:C.mark, gap:16, name:"משפט" } ]);
+    { chars:C.number, max:n, min:C.layout === "side" ? 84 : 110, lh:92, name:"מספר" },
+    { chars:C.title, max:C.layout === "side" ? 56 : H === 1920 ? 86 : 74, min:40, lines:C.layout === "side" ? 6 : 4, lh:112, mark:C.mark, gap:16, name:"משפט" } ]);
 ```
+
+גרסאות: צילום שנמס למטה, צילום לצד (`layout:"side"`), טיפוגרפי בלי צילום, על נייר (`campaign-paper`), או מילוי בגוון (`fill`).
 
 ## ציטוט
 
+שבע גרסאות מאותה תבנית. בוחרים לפי מי אמר ומה יש ביד, ולא חוזרים על אותה גרסה בשתי גרפיקות של אותה כתבה:
+
+| גרסה | מתי | מה משנים ב-`C` |
+|---|---|---|
+| צילום שנמס למטה | יש צילום של הדובר/ת או של המקום | `photo`, `credit`, `mark` |
+| צילום לצד | צילום אנכי, ציטוט קצר | כמו למעלה, ו-`layout:"side"` |
+| פס נייר על צילום | סדרה, ארכיון, רגע טעון | `layout:"strip"`, ציטוט עד 4 שורות |
+| מילוי בגוון | אין צילום, המשפט לבדו חזק | `fill` באחד מגווני `duo-NN` |
+| טור דעה | הדובר/ת הוא הכותב/ת | `label:"דעה"`, `section:"opinion"`, השם ב-`speaker`, `by:true`. לא משתמשים בצילום של כותב/ת אורח/ת |
+| עדות | מי שמוסר/ת עדות, גם בעילום שם | `label:"עדות"`, `section:"investigations"`, `mark`, וב-`speaker` תיאור בלי פרט מזהה. עם צילום: רק אחרי `photo_treatment.py` בטיפול `pixels` או `stencil` |
+| על נייר | מסמך, מגזין, ארכיון | ערכת `campaign-paper`, `mark` |
+
 ```javascript
-const C = { label:null, quote:"<הציטוט, מילה במילה>", mark:"<הלב של הציטוט, או null>", speaker:"<שם ותפקיד>",
-  byline:null, credit:null, photo:null, fill:{ bg:"#4A6A8C", ink:"#FFFFFF" } };   // duo-NN אחד, או photo ו-credit
+const C = { layout:null, label:null, section:null, quote:"<הציטוט, מילה במילה>", mark:"<הלב של הציטוט, או null>", speaker:"<שם ותפקיד>", by:false,
+  byline:null, credit:null, photo:null, fill:null };
 for (const [W, H] of [[1080,1080],[1080,1350],[1080,1920]])
   card("quote", W, H, C, [
-    { chars:C.quote, font:ROLE.bold, max:92, min:52, lines:7, lh:114, mark:C.mark, name:"ציטוט" },
-    { chars:C.speaker, font:ROLE.semi, max:36, lines:2, lh:130, gap:28, name:"דובר/ת" } ]);
+    { chars:C.quote, font:ROLE.bold, max:C.layout === "side" ? 72 : C.layout === "strip" ? 76 : 92, min:44, lines:C.layout === "strip" ? 5 : 8, lh:C.layout === "strip" ? 118 : 116, mark:C.mark, name:"ציטוט" },
+    { chars:C.speaker, font:C.by ? ROLE.bold : ROLE.semi, max:C.by ? 42 : C.section ? 32 : 36, min:28, lines:2, lh:130, gap:28, color:C.section && !C.by ? T.inkSoft : null, name:"דובר/ת" } ]);
 ```
 
-על מילוי בצבע אין צביעה של מילים. מדגישים בתווית, או מפרידים את הביטוי לשורה משלו עם `markStrip`.
+ההדגשה עובדת בכל הגרסאות: על רקע כהה המילים עצמן ב-#F3EF0C, ועל נייר, מילוי או פס נייר מאחוריהן פס #F3EF0C בתוך השורה. ביטוי של שתיים עד חמש מילים נראה הכי טוב. הציטוט ב-Graphik בבולד, בלי סריף.
+
+חיתוך הצילום לפי הגרסה: **לצד** בערך 605x1350, הפנים בשליש השמאלי של הפריים. **פס נייר** ביחס הפריים, הפנים ב-40 האחוזים העליונים. בשתיהן חיתוך נפרד לכל גודל: `photo:{ 1080:{ hash }, 1350:{ hash }, 1920:{ hash } }`.
 
 ## פודקאסט
 
 ```javascript
-const C = { label:"<שם הסדרה>", title:"<שם הפרק>", sub:"<פרק 2 · שם האורח/ת>", credit:"<קרדיט>", photo:"<hash>" };
+const C = { layout:null, label:"<שם הסדרה>", title:"<שם הפרק>", sub:"<פרק 2 · שם האורח/ת>", credit:"<קרדיט>", photo:"<hash>" };
 for (const [W, H] of [[1080,1080],[1080,1350],[1080,1920]])
   card("podcast", W, H, C, [
     { chars:C.title, max:120, min:60, lines:3, lh:104, name:"שם הפרק" },
     { chars:C.sub, font:ROLE.reg, max:36, lines:2, lh:135, color:T.inkSoft, name:"פרק ואורחים" } ]);
 ```
 
+גרסאות: צילום שנמס למטה, פס נייר על צילום בדואוטון `duo-04` (`layout:"strip"`), ריזו על נייר (`layout:"under"`, ערכת `campaign-paper`, צילום בטיפול `riso`), וטיפוגרפי בלי צילום. פס נייר ב-1080x1920 הוא גם הסטורי של פרק או של סדרה.
+
 ## תמונה ממוזערת
 
 ```javascript
 const C = { label:null, title:"<עד שלוש מילים>", sub:"<משפט אחד>", mark:"<ביטוי מתוך המשפט, או null>", photo:"<hash>", noFoot:true };
 card("thumbnail", 1280, 720, C, [
-  { chars:C.title, max:210, min:96, lh:96, name:"כותרת" },
-  { chars:C.sub, font:ROLE.semi, max:46, min:34, lines:2, lh:125, mark:C.mark, name:"משפט" } ]);
+  { chars:C.title, max:C.layout === "side" ? 130 : 210, min:C.layout === "side" ? 64 : 96, lines:C.layout === "side" ? 3 : 1, lh:96, name:"כותרת" },
+  { chars:C.sub, font:ROLE.semi, max:46, min:34, lines:C.layout === "side" ? 3 : 2, lh:125, mark:C.mark, name:"משפט" } ]);
 ```
+
+גרסה שנייה: `layout:"side"`, הצילום משמאל, ומימין שם הסדרה ב-`label` וכותרת של שלוש עד חמש מילים.
 
 ## כרטיס שיתוף ובאנר רחב
 
-הצילום משמאל, הטקסט מימין. `share` ב-1200x630 וערכת `campaign-paper`. `banner` ב-1200x300 וערכת `campaign`.
+הצילום משמאל, הטקסט מימין. `share` ב-1200x630, בערכת `campaign-paper`, או בערכת `campaign` ואז הצילום נמס לצד והשורה האחרונה ב-#F3EF0C. `banner` ב-1200x300 וערכת `campaign`.
 
 ```javascript
 const C = { kind:"share", title:"<כותרת>", strip:"<השורה האחרונה של הכותרת, לפס הדגשה, או null>", byline:"<שם>", credit:"<קרדיט>", cta:null, photo:"<hash>" };
@@ -121,6 +197,7 @@ const C = { kind:"share", title:"<כותרת>", strip:"<השורה האחרונ�
   const wide = C.kind === "banner", W = 1200, H = wide ? 300 : 630, M = wide ? 40 : 52, f = open(C.kind, W, H);
   const pw = Math.round(W * (wide ? 0.34 : 0.5)), x0 = pw + (wide ? 30 : 40), w = W - M - x0;
   add(f, image({ hash:C.photo, x:0, y:0, w:pw, h:H, name:"צילום" }));
+  if (T.dark) add(f, sideShade(W, H, Math.round(pw * 0.45), pw));
   const lw = 140, L = logo(lw, x0, H - M - Math.round(lw / LOGO_AR)); add(f, L);
   const tw = wide ? w - 220 : w;
   const t = text({ chars:C.title, font:wide ? headFont(C.title) : ROLE.bold, size:62, color:T.ink, x:W - M - tw, y:M, w:tw, lh:114, name:"כותרת" });
@@ -130,6 +207,7 @@ const C = { kind:"share", title:"<כותרת>", strip:"<השורה האחרונ�
   if (C.strip && !wide) {                             // הפס בשורה אחת, מוקטן עד שהוא נכנס לעמודה
     let s = size || 34, st = null;
     do { if (st) st.forEach(n => n.remove()); st = markStrip({ chars:C.strip, font:ROLE.bold, size:s, right:W - M + 10, pad:10, y:t.y + t.height + 8 }); s -= 2; } while (st[0].width > w + 10 && s > 28);
+    if (T.dark) { st[0].remove(); st = [st[1]]; st[0].fills = [{ type:"SOLID", color:hex(MARKER) }]; st[0].x = W - M - st[0].width; }   // על רקע כהה המילים עצמן
     add(f, st);
   }
   if (C.cta) {
@@ -143,6 +221,23 @@ const C = { kind:"share", title:"<כותרת>", strip:"<השורה האחרונ�
 ```
 
 באנר גבוה (600x500, 300x600): `card` עם `noFoot:true`, ולוגו וכפתור שמוסיפים מתחת לכותרת.
+
+## כרזה טיפוגרפית
+
+סיסמה אחת על כל המשטח, בלי צילום: רקע הערכה או `fill`. הסיסמה נמסרת בבקשה, לא מנסחים אחת. בתחתית הלוגו בלבד.
+
+```javascript
+const C = { title:"<הסיסמה, שורה לכל איבר>", fill:null };
+for (const [W, H] of [[1080,1350],[1080,1080],[1080,1920]]) {
+  const M = H === 1920 ? 90 : 72, f = open("poster", W, H), w = W - 2 * M, rows = Array.isArray(C.title) ? C.title : [C.title], font = headFont(rows.join(" "));
+  if (C.fill) f.fills = [{ type:"SOLID", color:hex(C.fill.bg) }];
+  const floor = foot(f, W, H, M, []) - 50, roof = H === 1920 ? 270 : M;
+  const S = rows.map(r => Math.min(400, Math.floor(100 * w / lineOf(r, font, 100) * 0.985)));      // כל שורה ממלאת את הרוחב
+  const sum = S.reduce((a, s) => a + s * 0.98, 0), k = Math.min(1, (floor - roof) / sum); let y = roof + Math.max(0, (floor - roof - sum * k) / 2);
+  rows.forEach((r, i) => { const s = Math.floor(S[i] * k); add(f, text({ chars:r, font, size:s, color:C.fill ? C.fill.ink : T.ink, x:M - 20, y, w:w + 20, lh:98, name:"סיסמה" })); y += s * 0.98; });
+  done(f, rows, { sizes:S.map(s => s * k >= 60 ? Math.floor(s * k) : null) });
+}
+```
 
 ## שער
 
@@ -282,11 +377,11 @@ for (const [W, H] of [[1600,1000],[1080,1350]]) {
   const M = 72, f = open("diff", W, H), side = W > H, floor = foot(f, W, H, M, [[C.source, "מקור"]]) - 40, gap = 70, cw = side ? (W - 2 * M - gap) / 2 : W - 2 * M;
   const t = text({ chars:C.title, font:headFont(C.title), size:56, color:T.ink, x:M, y:M, w:W - 2 * M, lh:110, name:"כותרת" }), sizes = [fit(t, { max:56, min:40, lines:2, lh:110 })]; add(f, t);
   const y0 = M + t.height + 50, half = side ? floor - y0 : (floor - y0 - gap) / 2;
-  [[C.sides[0], C.was, C.cut, C.strike ? X.urgent : X.accent], [C.sides[1], C.now, C.added, C.strike ? X.done : X.accent]].forEach(([k, chars, list, c], i) => {
+  [[(C.sides || ["היה", "עכשיו"])[0], C.was, C.cut, (C.strike !== false) ? X.urgent : X.accent], [(C.sides || ["היה", "עכשיו"])[1], C.now, C.added, (C.strike !== false) ? X.done : X.accent]].forEach(([k, chars, list, c], i) => {
     const x = side ? W - M - cw - i * (cw + gap) : M, y = side ? y0 : y0 + i * (half + gap);
     add(f, rect({ x, y, w:cw, h:3, color:c, name:"קו" }), text({ chars:k, font:ROLE.semi, size:28, color:c, x, y:y + 14, w:cw, name:"צד" }));
-    const b = text({ chars, font:ROLE.reg, size:C.strike ? 38 : 72, color:T.ink, x, y:y + 64, w:cw, lh:C.strike ? 150 : 132, name:k }); let s = C.strike ? 38 : 72; while (b.height > half - 64 && s > 24) b.fontSize = --s; sizes.push(b.height > half - 64 ? null : s);
-    for (const q of list) { const j = chars.indexOf(q); if (j < 0) throw new Error("לא נמצא בנוסח: " + q); b.setRangeFontName(j, j + q.length, ROLE.bold); b.setRangeFills(j, j + q.length, [{ type:"SOLID", color:hex(c) }]); if (C.strike) b.setRangeTextDecoration(j, j + q.length, i ? "UNDERLINE" : "STRIKETHROUGH"); }
+    const b = text({ chars, font:ROLE.reg, size:(C.strike !== false) ? 38 : 72, color:T.ink, x, y:y + 64, w:cw, lh:(C.strike !== false) ? 150 : 132, name:k }); let s = (C.strike !== false) ? 38 : 72; while (b.height > half - 64 && s > 24) b.fontSize = --s; sizes.push(b.height > half - 64 ? null : s);
+    for (const q of list) { const j = chars.indexOf(q); if (j < 0) throw new Error("לא נמצא בנוסח: " + q); b.setRangeFontName(j, j + q.length, ROLE.bold); b.setRangeFills(j, j + q.length, [{ type:"SOLID", color:hex(c) }]); if ((C.strike !== false)) b.setRangeTextDecoration(j, j + q.length, i ? "UNDERLINE" : "STRIKETHROUGH"); }
     add(f, b); });
   done(f, [C.title], { sizes });
 }
